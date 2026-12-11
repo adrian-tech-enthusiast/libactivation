@@ -11,6 +11,6 @@ Five rules for every AI that works here:
 5. While planning mode is on, change only documents.
 
 ## Build and test
-From the repository's root, `.github/build.sh` builds the library and its test program
-into `bin/`, then runs the tests; CI runs the same script
+The library is header-only. From the repository's root, `.github/build.sh` compiles
+its test program into `bin/libactivation.app`; run it to test. CI does the same
 (`.github/workflows/unit-tests.yml`).
