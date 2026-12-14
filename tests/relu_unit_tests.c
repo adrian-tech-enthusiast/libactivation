@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "../include/activation.h"
 #include "unit_test_callbacks.h"
+#include "relu_unit_tests.h"
 
 /**
  * Unit testing for the irelu(x) function.

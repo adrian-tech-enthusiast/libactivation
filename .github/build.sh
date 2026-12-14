@@ -8,6 +8,7 @@ BUILD_PATH="$PROJECT_PATH/build"; # This is the subdirectory where the compiler 
 BIN_PATH="$PROJECT_PATH/bin";
 APP_NAME="$BASE_NAME.app";
 APP_FILE="$BUILD_PATH/$APP_NAME";
+FAMILY_WARNING_FLAGS='-Wextra -Werror=return-mismatch -Werror=int-conversion -Werror=implicit-function-declaration -Werror=incompatible-pointer-types -Wconversion -Wdouble-promotion -Wformat=2 -Wformat-overflow=2 -Wformat-truncation=2 -Wwrite-strings -Wcast-qual -Wmissing-prototypes -Wmissing-declarations -Wstrict-prototypes -Wold-style-definition -Wshadow -Wnull-dereference -Wcast-align=strict -Wpointer-arith -Wundef -Wvla -Walloca -Wredundant-decls -Wjump-misses-init -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Winit-self -Warray-bounds=2 -Wshift-overflow=2 -Wstringop-overflow=4 -Wbad-function-cast -Wnested-externs';   # The family's gcc warnings, on top of -Wall -Werror -pedantic-errors.
 
 # Get the code files to compile.
 HEADER_FILES_TO_COMPILE=$(find $CODE_SEARCH_PATHS -maxdepth 3 -type f -name "*.h" -not -path '*/\.*' | sed 's/^\.\///g' | sort);
@@ -24,7 +25,9 @@ rm -rf $BIN_PATH && mkdir -p $BIN_PATH;
 # Build the project.
 cd $BUILD_PATH;
 
-gcc -g -fpic -save-temps -Wall -Werror -pedantic-errors -o $APP_NAME $FILES_TO_COMPILE -lm;
+# -ffp-contract=off keeps gcc from fusing a multiply and an add into one
+# instruction (FMA), so the results do not depend on the contraction.
+gcc -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -o $APP_NAME $FILES_TO_COMPILE -lm;
 if [ $? -ne 0 ]
 then
   echo "Compile Failed!"
