@@ -110,7 +110,7 @@ static inline long double isigmoidl_derivative(long double x) {
 #ifndef TANH_H
 #define TANH_H
 
-#include "math.h"
+#include <math.h>
 
 /**
  * Hyperbolic Tangent Function.
