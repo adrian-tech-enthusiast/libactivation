@@ -126,18 +126,17 @@ static inline long double isigmoidl_derivative(long double x) {
  *    tanh(x) = (exp(x) - exp(-x)) / (exp(x) + exp(-x))
  *
  * 2. Symmetric Form Definition:
- *    tanh(x) = (1- exp(-2*x)) / (1 - exp(-2*x))
+ *    tanh(x) = (1 - exp(-2*x)) / (1 + exp(-2*x))
  *
  * 3. Alternate Symmetric Form:
  *    tanh(x) = (exp(2*x) - 1) / (exp(2*x) + 1)
  *
- * The form #2 is particularly useful for computing tanh(x) for large negative
- * x values because it avoids large exponential values that could lead to
- * numerical overflow.
- *
- * The form #3 is beneficial for computing tanh(x) for
- * large positive x values, mitigating issues with numerical underflow that
- * might occur when x is negative and large in magnitude.
+ * The form #2 is the stable one for non-negative x, because exp(-2*x) stays
+ * within (0, 1] and never overflows. The form #3 is the stable one for
+ * negative x, because exp(2*x) stays within (0, 1) and never overflows. The
+ * functions below pick the form by the sign of x for this reason: the form
+ * #3 alone overflows its exponential and returns NaN for large positive x,
+ * above about 355 for a double and above about 44 for a float.
  *
  * These three forms showcase the flexibility in representing the hyperbolic
  * tangent function using exponential functions, each of these expressions
@@ -172,7 +171,19 @@ static inline long double isigmoidl_derivative(long double x) {
  *   The tanh value.
  */
 static inline double itanh(double x) {
-  return (exp(2 * x) - 1) / (exp(2 * x) + 1);
+  // Pick the form by the sign of x so the exponential never overflows: for
+  // x >= 0, the symmetric form's exp(-2 * x) stays within (0, 1]; for x < 0,
+  // the alternate symmetric form's exp(2 * x) stays within (0, 1).
+  if (x >= 0) {
+    double exponential = exp(-2 * x);
+    double numerator = 1 - exponential;
+    double denominator = 1 + exponential;
+    return numerator / denominator;
+  }
+  double exponential = exp(2 * x);
+  double numerator = exponential - 1;
+  double denominator = exponential + 1;
+  return numerator / denominator;
 }
 
 /**
@@ -199,7 +210,19 @@ static inline double itanh_derivative(double x) {
  *   The tanh value.
  */
 static inline float itanhf(float x) {
-  return (expf(2 * x) - 1) / (expf(2 * x) + 1);
+  // Pick the form by the sign of x so the exponential never overflows: for
+  // x >= 0, the symmetric form's expf(-2 * x) stays within (0, 1]; for x < 0,
+  // the alternate symmetric form's expf(2 * x) stays within (0, 1).
+  if (x >= 0) {
+    float exponential = expf(-2 * x);
+    float numerator = 1 - exponential;
+    float denominator = 1 + exponential;
+    return numerator / denominator;
+  }
+  float exponential = expf(2 * x);
+  float numerator = exponential - 1;
+  float denominator = exponential + 1;
+  return numerator / denominator;
 }
 
 /**
@@ -226,7 +249,19 @@ static inline float itanhf_derivative(float x) {
  *   The tanh value.
  */
 static inline long double itanhl(long double x) {
-  return (expl(2 * x) - 1) / (expl(2 * x) + 1);
+  // Pick the form by the sign of x so the exponential never overflows: for
+  // x >= 0, the symmetric form's expl(-2 * x) stays within (0, 1]; for x < 0,
+  // the alternate symmetric form's expl(2 * x) stays within (0, 1).
+  if (x >= 0) {
+    long double exponential = expl(-2 * x);
+    long double numerator = 1 - exponential;
+    long double denominator = 1 + exponential;
+    return numerator / denominator;
+  }
+  long double exponential = expl(2 * x);
+  long double numerator = exponential - 1;
+  long double denominator = exponential + 1;
+  return numerator / denominator;
 }
 
 /**
