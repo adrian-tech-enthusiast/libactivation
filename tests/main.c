@@ -4,6 +4,7 @@
 #include "relu_unit_tests.h"
 #include "softmax_unit_tests.h"
 #include "identity_unit_tests.h"
+#include "gelu_unit_tests.h"
 
 /**
  * Main Unit Testing controller function.
@@ -37,6 +38,10 @@ int main(int argc, char const *argv[]) {
     return EXIT_FAILURE;
   }
   if (run_identity_unit_tests() == EXIT_FAILURE) {
+    // Unit tests failed.
+    return EXIT_FAILURE;
+  }
+  if (run_gelu_unit_tests() == EXIT_FAILURE) {
     // Unit tests failed.
     return EXIT_FAILURE;
   }
