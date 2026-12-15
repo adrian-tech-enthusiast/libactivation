@@ -542,3 +542,187 @@ static inline long double identityl(long double x) {
 }
 
 #endif /* IDENTITY_H */
+
+#ifndef GELU_H
+#define GELU_H
+
+#include <math.h>
+
+/**
+ * Gaussian Error Linear Unit (GELU) function.
+ *
+ * The GELU function scales an input by the standard normal cumulative
+ * probability below it. It is a smooth alternative to ReLU: a large positive
+ * input passes through almost unchanged, a large negative input is scaled to
+ * zero, and inputs near zero are smoothed.
+ *
+ * 1. Definition:
+ *    gelu(x) = 0.5 * x * (1 + erf(x / sqrt(2)))
+ *
+ * 2. Derivative Definition:
+ *    gelu'(x) = Phi(x) + x * phi(x)
+ *
+ * where Phi is the standard normal cumulative distribution function (CDF) and
+ * phi is the standard normal probability density function (PDF):
+ *
+ *    Phi(x) = 0.5 * (1 + erf(x / sqrt(2)))
+ *    phi(x) = exp(-x^2 / 2) / sqrt(2 * pi)
+ *
+ * The erf-based forms never overflow: erf stays within [-1, 1] for every
+ * input, and exp(-x^2 / 2) underflows harmlessly to 0 for a large |x|, so no
+ * sign-based form selection is needed.
+ *
+ * Note: We define the function as 'static inline' to enhance performance
+ * and reduce execution time. This choice is made because the function is
+ * lightweight and frequently utilized, allowing it to be seamlessly integrated
+ * into the code where it is invoked. Consequently, this approach minimizes the
+ * overhead typically incurred by function calls.
+ *
+ * @see https://en.wikipedia.org/wiki/Gaussian_error_linear_unit
+ */
+
+/**
+ * Calculate the GELU(x) value for a double.
+ *
+ * @param double x
+ *   The double value.
+ *
+ * @return double
+ *   The GELU value.
+ */
+static inline double igelu(double x) {
+  // The definition scales x by the square root of two before the erf.
+  double root_two = sqrt(2.0);
+  double scaled_x = x / root_two;
+  double error_function = erf(scaled_x);
+  double one_plus_error_function = 1 + error_function;
+  double half_x = 0.5 * x;
+  return half_x * one_plus_error_function;
+}
+
+/**
+ * Calculates the derivative of the GELU(x) function for the given double.
+ *
+ * @param double x
+ *   The double value.
+ *
+ * @return double
+ *   The derivative value of the GELU function for the given double.
+ */
+static inline double igelu_derivative(double x) {
+  // Phi(x), the standard normal CDF. It is computed here, not as igelu(x) / x,
+  // because that would divide by zero at x = 0.
+  double root_two = sqrt(2.0);
+  double scaled_x = x / root_two;
+  double error_function = erf(scaled_x);
+  double one_plus_error_function = 1 + error_function;
+  double normal_cdf = 0.5 * one_plus_error_function;
+  // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
+  // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
+  // to a double.
+  const double sqrt_two_pi = 2.5066282746310005;
+  double squared_x = x * x;
+  double exponent = -0.5 * squared_x;
+  double normal_density = exp(exponent) / sqrt_two_pi;
+  // gelu'(x) = Phi(x) + x * phi(x).
+  double x_times_density = x * normal_density;
+  return normal_cdf + x_times_density;
+}
+
+/**
+ * Calculate the GELU(x) value for a float.
+ *
+ * @param float x
+ *   The float value.
+ *
+ * @return float
+ *   The GELU value.
+ */
+static inline float igeluf(float x) {
+  // The definition scales x by the square root of two before the erf.
+  float root_two = sqrtf(2.0f);
+  float scaled_x = x / root_two;
+  float error_function = erff(scaled_x);
+  float one_plus_error_function = 1 + error_function;
+  float half_x = 0.5f * x;
+  return half_x * one_plus_error_function;
+}
+
+/**
+ * Calculates the derivative of the GELU(x) function for the given float.
+ *
+ * @param float x
+ *   The float value.
+ *
+ * @return float
+ *   The derivative value of the GELU function for the given float.
+ */
+static inline float igeluf_derivative(float x) {
+  // Phi(x), the standard normal CDF. It is computed here, not as igeluf(x) / x,
+  // because that would divide by zero at x = 0.
+  float root_two = sqrtf(2.0f);
+  float scaled_x = x / root_two;
+  float error_function = erff(scaled_x);
+  float one_plus_error_function = 1 + error_function;
+  float normal_cdf = 0.5f * one_plus_error_function;
+  // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
+  // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
+  // to a float.
+  const float sqrt_two_pi = 2.50662827f;
+  float squared_x = x * x;
+  float exponent = -0.5f * squared_x;
+  float normal_density = expf(exponent) / sqrt_two_pi;
+  // gelu'(x) = Phi(x) + x * phi(x).
+  float x_times_density = x * normal_density;
+  return normal_cdf + x_times_density;
+}
+
+/**
+ * Calculate the GELU(x) value for a long double.
+ *
+ * @param long double x
+ *   The long double value.
+ *
+ * @return long double
+ *   The GELU value.
+ */
+static inline long double igelul(long double x) {
+  // The definition scales x by the square root of two before the erf.
+  long double root_two = sqrtl(2.0L);
+  long double scaled_x = x / root_two;
+  long double error_function = erfl(scaled_x);
+  long double one_plus_error_function = 1 + error_function;
+  long double half_x = 0.5L * x;
+  return half_x * one_plus_error_function;
+}
+
+/**
+ * Calculates the derivative of the GELU(x) function for the given long double.
+ *
+ * @param long double x
+ *   The long double value.
+ *
+ * @return long double
+ *   The derivative value of the GELU function for the given long double.
+ */
+static inline long double igelul_derivative(long double x) {
+  // Phi(x), the standard normal CDF. It is computed here, not as igelul(x) / x,
+  // because that would divide by zero at x = 0.
+  long double root_two = sqrtl(2.0L);
+  long double scaled_x = x / root_two;
+  long double error_function = erfl(scaled_x);
+  long double one_plus_error_function = 1 + error_function;
+  long double normal_cdf = 0.5L * one_plus_error_function;
+  // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
+  // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
+  // to a long double.
+  const long double sqrt_two_pi = 2.5066282746310005024157653L;
+  long double squared_x = x * x;
+  long double exponent = -0.5L * squared_x;
+  long double normal_density = expl(exponent) / sqrt_two_pi;
+  // gelu'(x) = Phi(x) + x * phi(x).
+  long double x_times_density = x * normal_density;
+  return normal_cdf + x_times_density;
+}
+
+#endif /* GELU_H */
