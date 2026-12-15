@@ -112,7 +112,10 @@ int run_sigmoid_unit_tests() {
       // Sigmoid(-10) should be close to 0.
       {-10.0, 0.0000453978687022},
   };
-  for (int i = 0; i < 5; i++) {
+  // Count the rows of the value table: the loop reads its bound from the
+  // table itself, so no row can be skipped.
+  int value_row_count = sizeof inputs_a / sizeof inputs_a[0];
+  for (int i = 0; i < value_row_count; i++) {
     if (unit_test_isigmoidl(inputs_a[i][0], inputs_a[i][1]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
@@ -136,7 +139,10 @@ int run_sigmoid_unit_tests() {
       // Sigmoid'(2) should 0.1049935854035065.
       {2.0, 0.1049935854035065},
   };
-  for (int j = 0; j < 5; j++) {
+  // Count the rows of the derivative table: the loop reads its bound from
+  // the table itself, so no row can be skipped.
+  int derivative_row_count = sizeof inputs_b / sizeof inputs_b[0];
+  for (int j = 0; j < derivative_row_count; j++) {
     if (unit_test_isigmoidl_derivative(inputs_b[j][0], inputs_b[j][1]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }

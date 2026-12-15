@@ -126,7 +126,10 @@ int run_tanh_unit_tests() {
       // exponential overflows.
       {7000.0, 1.0000000000000},
   };
-  for (int i = 0; i < 11; i++) {
+  // Count the rows of the value table: the loop reads its bound from the
+  // table itself, so no row can be skipped.
+  int value_row_count = sizeof inputs_a / sizeof inputs_a[0];
+  for (int i = 0; i < value_row_count; i++) {
     if (unit_test_itanhl(inputs_a[i][0], inputs_a[i][1]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
@@ -159,7 +162,10 @@ int run_tanh_unit_tests() {
       // tanh'(7000.0) expected to be 0, for the same reason.
       {7000.0, 0.0000000000000},
   };
-  for (int j = 0; j < 9; j++) {
+  // Count the rows of the derivative table: the loop reads its bound from
+  // the table itself, so no row can be skipped.
+  int derivative_row_count = sizeof inputs_b / sizeof inputs_b[0];
+  for (int j = 0; j < derivative_row_count; j++) {
     if (unit_test_itanhl_derivative(inputs_b[j][0], inputs_b[j][1]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
