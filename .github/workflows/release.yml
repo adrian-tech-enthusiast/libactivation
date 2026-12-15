@@ -13,11 +13,9 @@ defaults:
     shell: bash
 
 jobs:
-  build-and-attach:
-    name: Build and attach the release files
+  attach-header:
+    name: Attach the public header
     runs-on: ubuntu-latest
-    env:
-      MARCH: x86-64-v2
     steps:
       - name: Set ownership
         run: |
@@ -26,12 +24,8 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v4
 
-      - name: Build the library
+      - name: Attach the public header
         run: |
-          .github/build.sh
-
-      - name: Attach the release files
-        run: |
-          gh release upload "${{ github.event.release.tag_name }}" bin/libactivation.so bin/libactivation.a --clobber
+          gh release upload "${{ github.event.release.tag_name }}" include/activation.h --clobber
         env:
           GH_TOKEN: ${{ github.token }}
