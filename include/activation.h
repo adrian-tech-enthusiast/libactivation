@@ -348,7 +348,7 @@ static inline double *isoftmax(double *x, double *output, int len) {
  * Compute the softmax function for a vector of float values.
  *
  * @param float *x
- *   The pointor to a vector with float values.
+ *   The pointer to a vector with float values.
  * @param float *output
  *   The pointer to the vector where the output result will be stored.
  * @param int len
@@ -382,7 +382,7 @@ static inline float *isoftmaxf(float *x, float *output, int len) {
  * Compute the softmax function for a vector of long double values.
  *
  * @param long double *x
- *   The pointor to a vector with long double values.
+ *   The pointer to a vector with long double values.
  * @param long double *output
  *   The pointer to the vector where the output result will be stored.
  * @param int len

@@ -12,7 +12,7 @@
  * @param double *result
  *   The pointer to the vector where the output result will be stored.
  * @param double *expected
- *   The pointor to a vector with the expected double values.
+ *   The pointer to a vector with the expected double values.
  * @param int len
  *   The vector length.
  *
@@ -47,11 +47,11 @@ static int unit_test_isoftmax(double *x, double *result, double *expected, int l
  * Unit testing for the isoftmaxf(x, len) function.
  *
  * @param float *x
- *   The pointor to a vector with float values.
+ *   The pointer to a vector with float values.
  * @param float *result
  *   The pointer to the vector where the output result will be stored.
  * @param float *expected
- *   The pointor to a vector with the expected float values.
+ *   The pointer to a vector with the expected float values.
  * @param int len
  *   The vector length.
  *
@@ -87,11 +87,11 @@ static int unit_test_isoftmaxf(float *x, float *result, float *expected, int len
  * Unit testing for the isoftmaxl(x, len) function.
  *
  * @param long double *x
- *   The pointor to a vector with long double values.
+ *   The pointer to a vector with long double values.
  * @param long double *result
  *   The pointer to the vector where the output result will be stored.
  * @param long double *expected
- *   The pointor to a vector with the expected long double values.
+ *   The pointer to a vector with the expected long double values.
  * @param int len
  *   The vector length.
  *
