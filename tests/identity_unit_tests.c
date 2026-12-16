@@ -73,7 +73,10 @@ int run_identity_unit_tests() {
       // Identity(-1000) expected to be -1000.
       {-1000.0, -1000.0},
   };
-  for (int i = 0; i <= 7; i++) {
+  // Count the table's rows: the loop reads its bound from the table itself,
+  // so no row can be skipped.
+  int row_count = sizeof inputs_a / sizeof inputs_a[0];
+  for (int i = 0; i < row_count; i++) {
     if (unit_test_identityl(inputs_a[i][0], inputs_a[i][1]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
