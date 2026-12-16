@@ -37,39 +37,21 @@ guidance on how to implement each function within your neural networks.
 
 ## Installation
 
-To make sure you obtain the most updated stable version
-of [shared library](https://en.wikipedia.org/wiki/Library_(computing)#Shared_libraries)(a DLL in Windows or .so in
-Unix/Linux), you’ll download this software from
+`Lib Activation` is a header-only library: every function is defined as `static inline` in the single header file
+`activation.h`, so there is no library file to install or link. Keeping the functions inline lets the compiler place
+each function's code directly at the call site, which avoids the overhead of a call into a shared library.
+
+To make sure you obtain the most updated stable version of the library, you’ll download its header file from
 its [official Github repository](https://github.com/adrian-tech-enthusiast/libactivation).
 
 First, confirm the latest version available in
 their [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). At the time of this writing,
 the most current stable version is `1.0.1`.
 
-1. The following command will download the `1.0.1` release and save the shared library file at
-   /usr/local/lib/libactivation.so, which will make this library globally accessible to clients:
-
-    ```bash
-    sudo curl -L "https://github.com/adrian-tech-enthusiast/libactivation/releases/download/v1.0.1/libactivation.so" -o /usr/local/lib/libactivation.so
-    ```
-
-2. Next, We need to tell the loader it is available for use, so let us update the cache, invoke the `ldconfig` utility,
-   which configures the system's dynamic loader. This configuration ensures that the loader will find the newly
-   published library:
-
-    ```bash
-    sudo ldconfig;
-    ```
-
-   That should create a link to our shared library and update the cache so it is available for immediate use. To verify
-   you can run:
-
-    ```bash
-    ldconfig -p | grep activation
-    ```
-
-3. Copy the library header file(`activation.h`) to where it can be included in one of the C compiler's search path.
-   Typical locations are `/usr/include` and `/usr/local/include`;
+1. Copy the library header file(`activation.h`) to where it can be included in one of the C compiler's search path.
+   Typical locations are `/usr/include` and `/usr/local/include`. The command below downloads the header of version
+   `1.0.1` from the repository at its tag; every new release also attaches `activation.h` to its release page, so you
+   can download it from there instead:
 
     ```bash
     sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/v1.0.1/include/activation.h" -o /usr/local/include/activation.h;
@@ -84,11 +66,12 @@ the most current stable version is `1.0.1`.
    Without this `#include`, the compiler would complain about missing declarations for functions provided by the C
    Activation Library.
 
-4. Finally, in order to compile your code with the library, add the link flag to the library during the compilation of
-   your C project:
+2. Finally, in order to compile your code, add the flag of the math library, `-lm`, which the activation functions
+   need for their exponential functions. There is no library of the activation functions to link, because the
+   functions are inline in the header:
 
     ```bash
-    gcc -o tester tester.c -lactivation
+    gcc -o tester tester.c -lm
     ```
 
 ## Example Usage
@@ -147,10 +130,10 @@ int main() {
 To compile your program, you might use a command like this, depending on your setup:
 
 ```bash
-gcc -o my_neural_network my_neural_network.c -lactivation
+gcc -o my_neural_network my_neural_network.c -lm
 ```
 
-Replace `my_neural_network.c` with the name of your source file. Make sure that the activation library is correctly linked.
+Replace `my_neural_network.c` with the name of your source file. Make sure that `activation.h` is in your compiler's search path, as the Installation section above shows. The `-lm` flag links the math library, which the activation functions need for their exponential functions; there is no library of the activation functions to link, because the functions are inline in the header.
 
 #### Additional Tips
 
