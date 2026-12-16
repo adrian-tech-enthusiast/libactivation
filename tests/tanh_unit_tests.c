@@ -115,8 +115,18 @@ int run_tanh_unit_tests() {
       {20.0, 1.0000000000000},
       // tanh(-20.0) expected to be -1.
       {-20.0, -1.0000000000000},
+      // tanh(400.0) expected to be 1: exp(2 * 400) overflows a double, so
+      // the function must pick a form whose exponential does not overflow.
+      {400.0, 1.0000000000000},
+      // tanh(1000.0) expected to be 1, for the same reason.
+      {1000.0, 1.0000000000000},
+      // tanh(-400.0) expected to be -1: it guards the negative branch.
+      {-400.0, -1.0000000000000},
+      // tanh(7000.0) expected to be 1: past this x even the long double
+      // exponential overflows.
+      {7000.0, 1.0000000000000},
   };
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < 11; i++) {
     if (unit_test_itanhl(inputs_a[i][0], inputs_a[i][1]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
@@ -143,8 +153,13 @@ int run_tanh_unit_tests() {
       {5.0, 0.0001815832309},
       // tanh'(-5.0) should 0.0001815832309.
       {-5.0, 0.0001815832309},
+      // tanh'(400.0) expected to be 0: the true derivative, about
+      // 4 * exp(-800), is negligible at this magnitude.
+      {400.0, 0.0000000000000},
+      // tanh'(7000.0) expected to be 0, for the same reason.
+      {7000.0, 0.0000000000000},
   };
-  for (int j = 0; j < 7; j++) {
+  for (int j = 0; j < 9; j++) {
     if (unit_test_itanhl_derivative(inputs_b[j][0], inputs_b[j][1]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
