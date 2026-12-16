@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "../include/activation.h"
 #include "unit_test_callbacks.h"
+#include "identity_unit_tests.h"
 
 /**
  * Unit testing for the identity(x) function.
