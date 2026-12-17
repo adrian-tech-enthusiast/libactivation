@@ -7,7 +7,7 @@
 /**
  * Unit testing for the isoftmax(x, len) function.
  *
- * @param double *x
+ * @param const double *x
  *   The pointer to a vector with double values.
  * @param double *result
  *   The pointer to the vector where the output result will be stored.
@@ -19,7 +19,7 @@
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_isoftmax(double *x, double *result, double *expected, int len) {
+static int unit_test_isoftmax(const double *x, double *result, double *expected, int len) {
   const char *callback_name = "isoftmax";
   isoftmax(x, result, len);
   double tolerance = 0.000001;
@@ -46,7 +46,7 @@ static int unit_test_isoftmax(double *x, double *result, double *expected, int l
 /**
  * Unit testing for the isoftmaxf(x, len) function.
  *
- * @param float *x
+ * @param const float *x
  *   The pointer to a vector with float values.
  * @param float *result
  *   The pointer to the vector where the output result will be stored.
@@ -58,7 +58,7 @@ static int unit_test_isoftmax(double *x, double *result, double *expected, int l
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_isoftmaxf(float *x, float *result, float *expected, int len) {
+static int unit_test_isoftmaxf(const float *x, float *result, float *expected, int len) {
   const char *callback_name = "isoftmaxf";
   isoftmaxf(x, result, len);
   float tolerance = 0.000001f;
@@ -86,7 +86,7 @@ static int unit_test_isoftmaxf(float *x, float *result, float *expected, int len
 /**
  * Unit testing for the isoftmaxl(x, len) function.
  *
- * @param long double *x
+ * @param const long double *x
  *   The pointer to a vector with long double values.
  * @param long double *result
  *   The pointer to the vector where the output result will be stored.
@@ -98,7 +98,7 @@ static int unit_test_isoftmaxf(float *x, float *result, float *expected, int len
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_isoftmaxl(long double *x, long double *result, long double *expected, int len) {
+static int unit_test_isoftmaxl(const long double *x, long double *result, long double *expected, int len) {
   const char *callback_name = "isoftmaxl";
   isoftmaxl(x, result, len);
   long double tolerance = 0.000001;
@@ -124,30 +124,273 @@ static int unit_test_isoftmaxl(long double *x, long double *result, long double 
 }
 
 /**
+ * Check one refused isoftmax call: it returns NULL and writes nothing into
+ * the output vector, which must still hold its sentinel.
+ *
+ * @param const char *case_name
+ *   The name of the refused case, for the test's output.
+ * @param double *returned
+ *   The pointer the refused call returned.
+ * @param const double *output
+ *   The pointer to the output vector.
+ * @param int len
+ *   The output vector length.
+ * @param double sentinel
+ *   The value every output element must still hold.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_isoftmax_case_refused(const char *case_name, double *returned, const double *output, int len, double sentinel) {
+  printf("  %s: ", case_name);
+  if (returned != NULL) {
+    printf("Test Failed (it returned a pointer)\n\n");
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < len; i++) {
+    if (output[i] != sentinel) {
+      printf("Test Failed (it wrote into the output)\n\n");
+      return EXIT_FAILURE;
+    }
+  }
+  printf("Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Check one refused isoftmaxf call: it returns NULL and writes nothing into
+ * the output vector, which must still hold its sentinel.
+ *
+ * @param const char *case_name
+ *   The name of the refused case, for the test's output.
+ * @param float *returned
+ *   The pointer the refused call returned.
+ * @param const float *output
+ *   The pointer to the output vector.
+ * @param int len
+ *   The output vector length.
+ * @param float sentinel
+ *   The value every output element must still hold.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_isoftmaxf_case_refused(const char *case_name, float *returned, const float *output, int len, float sentinel) {
+  printf("  %s: ", case_name);
+  if (returned != NULL) {
+    printf("Test Failed (it returned a pointer)\n\n");
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < len; i++) {
+    if (output[i] != sentinel) {
+      printf("Test Failed (it wrote into the output)\n\n");
+      return EXIT_FAILURE;
+    }
+  }
+  printf("Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Check one refused isoftmaxl call: it returns NULL and writes nothing into
+ * the output vector, which must still hold its sentinel.
+ *
+ * @param const char *case_name
+ *   The name of the refused case, for the test's output.
+ * @param long double *returned
+ *   The pointer the refused call returned.
+ * @param const long double *output
+ *   The pointer to the output vector.
+ * @param int len
+ *   The output vector length.
+ * @param long double sentinel
+ *   The value every output element must still hold.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_isoftmaxl_case_refused(const char *case_name, long double *returned, const long double *output, int len, long double sentinel) {
+  printf("  %s: ", case_name);
+  if (returned != NULL) {
+    printf("Test Failed (it returned a pointer)\n\n");
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < len; i++) {
+    if (output[i] != sentinel) {
+      printf("Test Failed (it wrote into the output)\n\n");
+      return EXIT_FAILURE;
+    }
+  }
+  printf("Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing that isoftmax refuses a NULL input, a NULL output and a length
+ * below 1: every refused call returns NULL and writes nothing.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_isoftmax_refusals() {
+  printf("isoftmax refusals:\n");
+  // A softmax output is a probability in (0, 1), so a negative sentinel can
+  // never be a valid result: it marks the output as untouched.
+  const double sentinel = -1.0;
+  const int len = 3;
+  const double input[] = {1.0, 2.0, 3.0};
+  double output[] = {sentinel, sentinel, sentinel};
+  double *returned;
+
+  // A NULL input pointer is refused.
+  returned = isoftmax(NULL, output, len);
+  if (unit_test_isoftmax_case_refused("NULL input pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A NULL output pointer is refused.
+  returned = isoftmax(input, NULL, len);
+  if (unit_test_isoftmax_case_refused("NULL output pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A length of 0 is refused.
+  returned = isoftmax(input, output, 0);
+  if (unit_test_isoftmax_case_refused("length 0", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A negative length is refused.
+  returned = isoftmax(input, output, -1);
+  if (unit_test_isoftmax_case_refused("length -1", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing that isoftmaxf refuses a NULL input, a NULL output and a length
+ * below 1: every refused call returns NULL and writes nothing.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_isoftmaxf_refusals() {
+  printf("isoftmaxf refusals:\n");
+  // A softmax output is a probability in (0, 1), so a negative sentinel can
+  // never be a valid result: it marks the output as untouched.
+  const float sentinel = -1.0f;
+  const int len = 3;
+  const float input[] = {1.0, 2.0, 3.0};
+  float output[] = {sentinel, sentinel, sentinel};
+  float *returned;
+
+  // A NULL input pointer is refused.
+  returned = isoftmaxf(NULL, output, len);
+  if (unit_test_isoftmaxf_case_refused("NULL input pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A NULL output pointer is refused.
+  returned = isoftmaxf(input, NULL, len);
+  if (unit_test_isoftmaxf_case_refused("NULL output pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A length of 0 is refused.
+  returned = isoftmaxf(input, output, 0);
+  if (unit_test_isoftmaxf_case_refused("length 0", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A negative length is refused.
+  returned = isoftmaxf(input, output, -1);
+  if (unit_test_isoftmaxf_case_refused("length -1", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing that isoftmaxl refuses a NULL input, a NULL output and a length
+ * below 1: every refused call returns NULL and writes nothing.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_isoftmaxl_refusals() {
+  printf("isoftmaxl refusals:\n");
+  // A softmax output is a probability in (0, 1), so a negative sentinel can
+  // never be a valid result: it marks the output as untouched.
+  const long double sentinel = -1.0L;
+  const int len = 3;
+  const long double input[] = {1.0, 2.0, 3.0};
+  long double output[] = {sentinel, sentinel, sentinel};
+  long double *returned;
+
+  // A NULL input pointer is refused.
+  returned = isoftmaxl(NULL, output, len);
+  if (unit_test_isoftmaxl_case_refused("NULL input pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A NULL output pointer is refused.
+  returned = isoftmaxl(input, NULL, len);
+  if (unit_test_isoftmaxl_case_refused("NULL output pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A length of 0 is refused.
+  returned = isoftmaxl(input, output, 0);
+  if (unit_test_isoftmaxl_case_refused("length 0", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+
+  // A negative length is refused.
+  returned = isoftmaxl(input, output, -1);
+  if (unit_test_isoftmaxl_case_refused("length -1", returned, output, len, sentinel) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
  * {@inheritdoc}
  */
 int run_softmax_unit_tests() {
   printf("Testing the Softmax functions:\n");
   printf("------------------------------\n");
-  long double inputl[] = {1.0, 2.0, 3.0, 6.0};
+  // The input vectors below are const: the functions must take them as
+  // read-only, and the build fails while they do not.
+  const long double inputl[] = {1.0, 2.0, 3.0, 6.0};
   long double outputl[] = {0, 0, 0, 0};
   long double expectedl[] = {0.00626879, 0.01704033, 0.04632042, 0.93037047};
   int lenl = sizeof(inputl) / sizeof(long double);
   if (unit_test_isoftmaxl(inputl, outputl, expectedl, lenl) == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
-  float inputf[] = {1.0, 2.0, 3.0, 6.0};
+  const float inputf[] = {1.0, 2.0, 3.0, 6.0};
   float outputf[] = {0, 0, 0, 0};
   float expectedf[] = {0.00626879f, 0.01704033f, 0.04632042f, 0.93037047f};
   int lenf = sizeof(inputf) / sizeof(float);
   if (unit_test_isoftmaxf(inputf, outputf, expectedf, lenf) == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
-  double input[] = {1.0, 2.0, 3.0, 6.0};
+  const double input[] = {1.0, 2.0, 3.0, 6.0};
   double output[] = {0, 0, 0, 0};
   double expected[] = {0.00626879, 0.01704033, 0.04632042, 0.93037047};
   int len = sizeof(input) / sizeof(double);
   if (unit_test_isoftmax(input, output, expected, len) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  // The refusals: a NULL input, a NULL output and a length below 1.
+  if (unit_test_isoftmaxl_refusals() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_isoftmaxf_refusals() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_isoftmax_refusals() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   // Tests Passed!.
