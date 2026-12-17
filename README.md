@@ -77,7 +77,7 @@ the most current stable version is `1.1.0`.
 ## Example Usage
 
 This section provides basic examples of how to integrate `Lib Activation` functions into your neural network projects.
-Here we demonstrate the usage of two popular activation functions: Sigmoid and ReLU.
+Here we demonstrate the usage of three popular activation functions: Sigmoid, ReLU and Softmax.
 
 #### Including the Library
 
@@ -120,6 +120,29 @@ int main() {
 
     output = irelu(input);
     printf("ReLU Activation Output: %f\n", output);
+
+    return 0;
+}
+```
+
+#### Example 3: Using the Softmax Activation Function
+
+The Softmax activation function turns a vector of scores into a probability distribution: it exponentiates each score and normalizes the results by their sum, so the outputs are all positive and add up to 1. It is commonly used as the final layer of a network that predicts several classes. The input is read-only: the function never writes it, so a `const` vector can be passed. Its failure value is `NULL`: the function returns it, and writes nothing, when it is given a NULL pointer or a length below 1. Here's how you can use it:
+
+```c
+#include <stdio.h>
+#include <activation.h> /* C Activation Library functions */
+
+int main() {
+    const double logits[] = {1.0, 2.0, 3.0}; /* Read-only scores. */
+    double output[3];
+
+    double *probabilities = isoftmax(logits, output, 3);
+    if (probabilities == NULL) {
+        printf("Softmax Activation failed.\n");
+        return 1;
+    }
+    printf("Softmax probabilities: %f %f %f\n", probabilities[0], probabilities[1], probabilities[2]);
 
     return 0;
 }
