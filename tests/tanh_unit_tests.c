@@ -95,11 +95,12 @@ static int unit_test_itanhl_derivative(long double x, long double expected) {
 }
 
 /**
- * {@inheritdoc}
+ * Unit testing for the tanh value table, in the three precisions.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
  */
-int run_tanh_unit_tests() {
-  printf("Testing the tanh functions:\n");
-  printf("------------------------------\n");
+static int unit_test_tanh_values() {
   long double inputs_a[][2] = {
       // tanh(0) expected to be 0.
       {0.0, 0.0},
@@ -140,7 +141,16 @@ int run_tanh_unit_tests() {
       return EXIT_FAILURE;
     }
   }
-  printf("------------------------------\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing for the tanh derivative table, in the three precisions.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_tanh_derivative_values() {
   double inputs_b[][2] = {
       // tanh'(0) should be close to 1.0.
       {0.0, 1.0000000000000},
@@ -175,6 +185,22 @@ int run_tanh_unit_tests() {
     if (unit_test_itanh_derivative(inputs_b[j][0], inputs_b[j][1]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
+ * {@inheritdoc}
+ */
+int run_tanh_unit_tests() {
+  printf("Testing the tanh functions:\n");
+  printf("------------------------------\n");
+  if (unit_test_tanh_values() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  printf("------------------------------\n");
+  if (unit_test_tanh_derivative_values() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
   }
   // Tests Passed!.
   return EXIT_SUCCESS;
