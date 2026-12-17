@@ -46,15 +46,15 @@ its [official Github repository](https://github.com/adrian-tech-enthusiast/libac
 
 First, confirm the latest version available in
 their [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). At the time of this writing,
-the most current stable version is `1.1.0`.
+the most current stable version is `1.2.0`.
 
 1. Copy the library header file(`activation.h`) to where it can be included in one of the C compiler's search path.
    Typical locations are `/usr/include` and `/usr/local/include`. The command below downloads the header of version
-   `1.1.0` from the repository at its tag; every new release also attaches `activation.h` to its release page, so you
+   `1.2.0` from the repository at its tag; every new release also attaches `activation.h` to its release page, so you
    can download it from there instead:
 
     ```bash
-    sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/v1.1.0/include/activation.h" -o /usr/local/include/activation.h;
+    sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/v1.2.0/include/activation.h" -o /usr/local/include/activation.h;
     ```
 
    This allows the library header file to be included in your C project as follows:
