@@ -284,11 +284,12 @@ static int unit_test_igelul_derivative_relative(long double x, long double expec
 }
 
 /**
- * {@inheritdoc}
+ * Unit testing for the gelu value table, in the three precisions.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
  */
-int run_gelu_unit_tests() {
-  printf("Testing the GELU functions:\n");
-  printf("------------------------------\n");
+static int unit_test_gelu_values() {
   long double inputs_a[][2] = {
       // gelu(0) expected to be 0.
       {0.0, 0.0},
@@ -321,7 +322,16 @@ int run_gelu_unit_tests() {
       return EXIT_FAILURE;
     }
   }
-  printf("------------------------------\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing for the gelu derivative table, in the three precisions.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_gelu_derivative_values() {
   double inputs_b[][2] = {
       // gelu'(0) expected to be 0.5: Phi(0) is 0.5 and x * phi(x) is 0.
       {0.0, 0.5000000000000},
@@ -354,6 +364,16 @@ int run_gelu_unit_tests() {
       return EXIT_FAILURE;
     }
   }
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing for the gelu left tail, at x = -10 in the three precisions.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_gelu_left_tail() {
   // The left tail: below about x = -8 in double, 1 + erf(x / sqrt(2))
   // cancels to 0 and loses every digit; the erfc form keeps them. Check
   // x = -10 against known answers with a relative tolerance, because the
@@ -376,6 +396,25 @@ int run_gelu_unit_tests() {
     return EXIT_FAILURE;
   }
   if (unit_test_igelu_derivative_relative(-10.0, -7.618400096465e-22) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
+ * {@inheritdoc}
+ */
+int run_gelu_unit_tests() {
+  printf("Testing the GELU functions:\n");
+  printf("------------------------------\n");
+  if (unit_test_gelu_values() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  printf("------------------------------\n");
+  if (unit_test_gelu_derivative_values() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_gelu_left_tail() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   // Tests Passed!.
