@@ -52,7 +52,7 @@ static int unit_test_irelul(long double x, long double expected) {
 /**
  * {@inheritdoc}
  */
-int run_relu_unit_tests() {
+int run_relu_unit_tests(void) {
   printf("Testing the ReLU functions:\n");
   printf("------------------------------\n");
   long double inputs_a[][2] = {

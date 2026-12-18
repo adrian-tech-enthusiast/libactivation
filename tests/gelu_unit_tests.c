@@ -289,7 +289,7 @@ static int unit_test_igelul_derivative_relative(long double x, long double expec
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_gelu_values() {
+static int unit_test_gelu_values(void) {
   long double inputs_a[][2] = {
       // gelu(0) expected to be 0.
       {0.0, 0.0},
@@ -331,7 +331,7 @@ static int unit_test_gelu_values() {
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_gelu_derivative_values() {
+static int unit_test_gelu_derivative_values(void) {
   double inputs_b[][2] = {
       // gelu'(0) expected to be 0.5: Phi(0) is 0.5 and x * phi(x) is 0.
       {0.0, 0.5000000000000},
@@ -373,7 +373,7 @@ static int unit_test_gelu_derivative_values() {
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_gelu_left_tail() {
+static int unit_test_gelu_left_tail(void) {
   // The left tail: below about x = -8 in double, 1 + erf(x / sqrt(2))
   // cancels to 0 and loses every digit; the erfc form keeps them. Check
   // x = -10 against known answers with a relative tolerance, because the
@@ -404,7 +404,7 @@ static int unit_test_gelu_left_tail() {
 /**
  * {@inheritdoc}
  */
-int run_gelu_unit_tests() {
+int run_gelu_unit_tests(void) {
   printf("Testing the GELU functions:\n");
   printf("------------------------------\n");
   if (unit_test_gelu_values() == EXIT_FAILURE) {

@@ -48,7 +48,7 @@ files_to_compile="$header_files_to_compile $source_files_to_compile";
 cd "$BUILD_PATH" || exit;
 
 # Compile the test app with the static analyzer.
-gcc -march="$MARCH" -g -fpic -save-temps -Wall -Werror -pedantic-errors $ANALYZER_FLAGS -o "$BASE_NAME.app" $files_to_compile -lm;
+gcc -march="$MARCH" -g -fpic -save-temps -Wall -Werror -std=c11 -pedantic-errors $ANALYZER_FLAGS -o "$BASE_NAME.app" $files_to_compile -lm;
 if [ $? -ne 0 ]; then
   echo "Static Analysis Compile Failed!";
   exit 1;

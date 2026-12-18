@@ -50,7 +50,7 @@ files_to_compile="$header_files_to_compile $source_files_to_compile";
 cd "$BUILD_PATH" || exit;
 
 # Compile the test app with the sanitizers.
-gcc -march="$MARCH" -g -fpic -save-temps -Wall -Werror -pedantic-errors $SANITIZER_FLAGS -o "$BASE_NAME.app" $files_to_compile -lm;
+gcc -march="$MARCH" -g -fpic -save-temps -Wall -Werror -std=c11 -pedantic-errors $SANITIZER_FLAGS -o "$BASE_NAME.app" $files_to_compile -lm;
 if [ $? -ne 0 ]; then
   echo "Sanitizer Compile Failed!";
   exit 1;

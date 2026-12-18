@@ -52,7 +52,7 @@ static int unit_test_identityl(long double x, long double expected) {
 /**
  * {@inheritdoc}
  */
-int run_identity_unit_tests() {
+int run_identity_unit_tests(void) {
   printf("Testing the Identity functions:\n");
   printf("------------------------------\n");
   long double inputs_a[][2] = {
