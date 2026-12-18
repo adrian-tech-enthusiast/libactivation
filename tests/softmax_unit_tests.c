@@ -232,7 +232,7 @@ static int unit_test_isoftmaxl_case_refused(const char *case_name, long double *
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_isoftmax_refusals() {
+static int unit_test_isoftmax_refusals(void) {
   printf("isoftmax refusals:\n");
   // A softmax output is a probability in (0, 1), so a negative sentinel can
   // never be a valid result: it marks the output as untouched.
@@ -275,7 +275,7 @@ static int unit_test_isoftmax_refusals() {
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_isoftmaxf_refusals() {
+static int unit_test_isoftmaxf_refusals(void) {
   printf("isoftmaxf refusals:\n");
   // A softmax output is a probability in (0, 1), so a negative sentinel can
   // never be a valid result: it marks the output as untouched.
@@ -318,7 +318,7 @@ static int unit_test_isoftmaxf_refusals() {
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_isoftmaxl_refusals() {
+static int unit_test_isoftmaxl_refusals(void) {
   printf("isoftmaxl refusals:\n");
   // A softmax output is a probability in (0, 1), so a negative sentinel can
   // never be a valid result: it marks the output as untouched.
@@ -357,7 +357,7 @@ static int unit_test_isoftmaxl_refusals() {
 /**
  * {@inheritdoc}
  */
-int run_softmax_unit_tests() {
+int run_softmax_unit_tests(void) {
   printf("Testing the Softmax functions:\n");
   printf("------------------------------\n");
   // The input vectors below are const: the functions must take them as

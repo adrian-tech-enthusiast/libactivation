@@ -100,7 +100,7 @@ static int unit_test_itanhl_derivative(long double x, long double expected) {
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_tanh_values() {
+static int unit_test_tanh_values(void) {
   long double inputs_a[][2] = {
       // tanh(0) expected to be 0.
       {0.0, 0.0},
@@ -150,7 +150,7 @@ static int unit_test_tanh_values() {
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_tanh_derivative_values() {
+static int unit_test_tanh_derivative_values(void) {
   double inputs_b[][2] = {
       // tanh'(0) should be close to 1.0.
       {0.0, 1.0000000000000},
@@ -192,7 +192,7 @@ static int unit_test_tanh_derivative_values() {
 /**
  * {@inheritdoc}
  */
-int run_tanh_unit_tests() {
+int run_tanh_unit_tests(void) {
   printf("Testing the tanh functions:\n");
   printf("------------------------------\n");
   if (unit_test_tanh_values() == EXIT_FAILURE) {
