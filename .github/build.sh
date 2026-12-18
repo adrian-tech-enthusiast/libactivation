@@ -27,7 +27,7 @@ cd $BUILD_PATH;
 
 # -ffp-contract=off keeps gcc from fusing a multiply and an add into one
 # instruction (FMA), so the results do not depend on the contraction.
-gcc -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -o $APP_NAME $FILES_TO_COMPILE -lm;
+gcc -ffp-contract=off -g -fpic -save-temps -Wall -Werror -std=c11 -pedantic-errors $FAMILY_WARNING_FLAGS -o $APP_NAME $FILES_TO_COMPILE -lm;
 if [ $? -ne 0 ]
 then
   echo "Compile Failed!"
