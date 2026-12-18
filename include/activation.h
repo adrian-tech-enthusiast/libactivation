@@ -283,6 +283,8 @@ static inline long double itanhl_derivative(long double x) {
 #ifndef SOFTMAX_H
 #define SOFTMAX_H
 
+#include <stddef.h>
+
 /**
  * Softmax Function.
  *
@@ -313,7 +315,11 @@ static inline long double itanhl_derivative(long double x) {
 /**
  * Compute the softmax function for a vector of double values.
  *
- * @param double *x
+ * The function reads the input vector but never writes it, so a read-only
+ * input can be passed. It refuses a NULL input, a NULL output or a length
+ * below 1, and writes nothing when it refuses.
+ *
+ * @param const double *x
  *   The pointer to a vector with double values.
  * @param double *output
  *   The pointer to the vector where the output result will be stored.
@@ -321,9 +327,14 @@ static inline long double itanhl_derivative(long double x) {
  *   The vector length.
  *
  * @return double*
- *   The output result vector.
+ *   The output result vector; otherwise NULL.
  */
-static inline double *isoftmax(double *x, double *output, int len) {
+static inline double *isoftmax(const double *x, double *output, int len) {
+  // Refuse a NULL input, a NULL output or a length below 1: they used to
+  // read x[0] out of bounds or crash the caller.
+  if (x == NULL || output == NULL || len < 1) {
+    return NULL;
+  }
   // Find the maximum value to avoid numerical issues during exponentiation.
   double max = x[0];
   for (int i = 1; i < len; i++) {
@@ -347,7 +358,11 @@ static inline double *isoftmax(double *x, double *output, int len) {
 /**
  * Compute the softmax function for a vector of float values.
  *
- * @param float *x
+ * The function reads the input vector but never writes it, so a read-only
+ * input can be passed. It refuses a NULL input, a NULL output or a length
+ * below 1, and writes nothing when it refuses.
+ *
+ * @param const float *x
  *   The pointer to a vector with float values.
  * @param float *output
  *   The pointer to the vector where the output result will be stored.
@@ -355,9 +370,14 @@ static inline double *isoftmax(double *x, double *output, int len) {
  *   The vector length.
  *
  * @return float*
- *   The output result vector.
+ *   The output result vector; otherwise NULL.
  */
-static inline float *isoftmaxf(float *x, float *output, int len) {
+static inline float *isoftmaxf(const float *x, float *output, int len) {
+  // Refuse a NULL input, a NULL output or a length below 1: they used to
+  // read x[0] out of bounds or crash the caller.
+  if (x == NULL || output == NULL || len < 1) {
+    return NULL;
+  }
   // Find the maximum value to avoid numerical issues during exponentiation.
   float max = x[0];
   for (int i = 1; i < len; i++) {
@@ -381,7 +401,11 @@ static inline float *isoftmaxf(float *x, float *output, int len) {
 /**
  * Compute the softmax function for a vector of long double values.
  *
- * @param long double *x
+ * The function reads the input vector but never writes it, so a read-only
+ * input can be passed. It refuses a NULL input, a NULL output or a length
+ * below 1, and writes nothing when it refuses.
+ *
+ * @param const long double *x
  *   The pointer to a vector with long double values.
  * @param long double *output
  *   The pointer to the vector where the output result will be stored.
@@ -389,9 +413,14 @@ static inline float *isoftmaxf(float *x, float *output, int len) {
  *   The vector length.
  *
  * @return long double*
- *   The output result vector.
+ *   The output result vector; otherwise NULL.
  */
-static inline long double *isoftmaxl(long double *x, long double *output, int len) {
+static inline long double *isoftmaxl(const long double *x, long double *output, int len) {
+  // Refuse a NULL input, a NULL output or a length below 1: they used to
+  // read x[0] out of bounds or crash the caller.
+  if (x == NULL || output == NULL || len < 1) {
+    return NULL;
+  }
   // Find the maximum value to avoid numerical issues during exponentiation.
   long double max = x[0];
   for (int i = 1; i < len; i++) {
