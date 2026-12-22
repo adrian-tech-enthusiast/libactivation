@@ -189,9 +189,7 @@ static int unit_test_tanh_derivative_values(void) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_tanh_unit_tests(void) {
   printf("Testing the tanh functions:\n");
   printf("------------------------------\n");

@@ -9,4 +9,4 @@
  */
 int run_identity_unit_tests(void);
 
-#endif
+#endif // IDENTITY_UNIT_TESTS_H

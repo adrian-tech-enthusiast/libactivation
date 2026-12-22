@@ -9,4 +9,4 @@
  */
 int run_tanh_unit_tests(void);
 
-#endif
+#endif // TANH_UNIT_TESTS_H

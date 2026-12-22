@@ -94,9 +94,7 @@ static int unit_test_isigmoidl_derivative(long double x, long double expected) {
   return unit_test_callbackl(x, expected, "isigmoidl_derivative", isigmoidl_derivative);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_sigmoid_unit_tests(void) {
   printf("Testing the Sigmoid functions:\n");
   printf("------------------------------\n");

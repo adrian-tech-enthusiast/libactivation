@@ -52,4 +52,4 @@ int unit_test_callbackf(float input, float expected_output, const char *callback
  */
 int unit_test_callbackl(long double input, long double expected_output, const char *callback_name, long double (*callback)(long double));
 
-#endif
+#endif // UNIT_TEST_CALLBACKS_H

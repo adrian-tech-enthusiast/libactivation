@@ -9,4 +9,4 @@
  */
 int run_relu_unit_tests(void);
 
-#endif
+#endif // RELU_UNIT_TESTS_H

@@ -49,9 +49,7 @@ static int unit_test_irelul(long double x, long double expected) {
   return unit_test_callbackl(x, expected, "irelul", irelul);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_relu_unit_tests(void) {
   printf("Testing the ReLU functions:\n");
   printf("------------------------------\n");

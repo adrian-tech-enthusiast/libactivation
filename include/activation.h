@@ -1,7 +1,8 @@
-#ifndef SIGMOID_H
-#define SIGMOID_H
+#ifndef ACTIVATION_H
+#define ACTIVATION_H
 
 #include <math.h>
+#include <stddef.h>
 
 /**
  * Sigmoid Function.
@@ -104,13 +105,6 @@ static inline long double isigmoidl_derivative(long double x) {
   long double sigmoidl = isigmoidl(x);
   return sigmoidl * (1 - sigmoidl);
 }
-
-#endif /* SIGMOID_H */
-
-#ifndef TANH_H
-#define TANH_H
-
-#include <math.h>
 
 /**
  * Hyperbolic Tangent Function.
@@ -278,13 +272,6 @@ static inline long double itanhl_derivative(long double x) {
   return 1 - tanhl * tanhl;
 }
 
-#endif /* TANH_H */
-
-#ifndef SOFTMAX_H
-#define SOFTMAX_H
-
-#include <stddef.h>
-
 /**
  * Softmax Function.
  *
@@ -441,11 +428,6 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
   return output;
 }
 
-#endif /* SOFTMAX_H */
-
-#ifndef RELU_H
-#define RELU_H
-
 /**
  * Rectified Linear Unit (ReLU) function.
  *
@@ -507,11 +489,6 @@ static inline long double irelul(long double x) {
   return (x > 0) ? x : 0;
 }
 
-#endif /* RELU_H */
-
-#ifndef IDENTITY_H
-#define IDENTITY_H
-
 /**
  * The identity function.
  *
@@ -569,13 +546,6 @@ static inline float identityf(float x) {
 static inline long double identityl(long double x) {
   return x;
 }
-
-#endif /* IDENTITY_H */
-
-#ifndef GELU_H
-#define GELU_H
-
-#include <math.h>
 
 /**
  * Gaussian Error Linear Unit (GELU) function.
@@ -758,4 +728,4 @@ static inline long double igelul_derivative(long double x) {
   return normal_cdf + x_times_density;
 }
 
-#endif /* GELU_H */
+#endif // ACTIVATION_H

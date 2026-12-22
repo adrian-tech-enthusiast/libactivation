@@ -9,4 +9,4 @@
  */
 int run_sigmoid_unit_tests(void);
 
-#endif
+#endif // SIGMOID_UNIT_TESTS_H

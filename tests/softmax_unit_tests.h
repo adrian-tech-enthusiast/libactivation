@@ -9,4 +9,4 @@
  */
 int run_softmax_unit_tests(void);
 
-#endif
+#endif // SOFTMAX_UNIT_TESTS_H

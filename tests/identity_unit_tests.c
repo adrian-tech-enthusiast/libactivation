@@ -49,9 +49,7 @@ static int unit_test_identityl(long double x, long double expected) {
   return unit_test_callbackl(x, expected, "identityl", identityl);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_identity_unit_tests(void) {
   printf("Testing the Identity functions:\n");
   printf("------------------------------\n");

@@ -9,4 +9,4 @@
  */
 int run_gelu_unit_tests(void);
 
-#endif
+#endif // GELU_UNIT_TESTS_H
