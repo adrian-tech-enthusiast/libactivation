@@ -3,9 +3,7 @@
 #include <math.h>
 #include "unit_test_callbacks.h"
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_callback(double input, double expected_output, const char *callback_name, double (*callback)(double)) {
   double result = callback(input);
   printf("%s(%.1f):\n", callback_name, input);
@@ -22,9 +20,7 @@ int unit_test_callback(double input, double expected_output, const char *callbac
   }
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_callbackf(float input, float expected_output, const char *callback_name, float (*callback)(float)) {
   float result = callback(input);
   // The format takes a double; the float is promoted, so cast it explicitly.
@@ -42,9 +38,7 @@ int unit_test_callbackf(float input, float expected_output, const char *callback
   }
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_callbackl(long double input, long double expected_output, const char *callback_name, long double (*callback)(long double)) {
   long double result = callback(input);
   printf("%s(%.1Lf):\n", callback_name, input);

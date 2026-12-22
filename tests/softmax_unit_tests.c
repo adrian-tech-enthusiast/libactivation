@@ -354,9 +354,7 @@ static int unit_test_isoftmaxl_refusals(void) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_softmax_unit_tests(void) {
   printf("Testing the Softmax functions:\n");
   printf("------------------------------\n");

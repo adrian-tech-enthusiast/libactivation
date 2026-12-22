@@ -401,9 +401,7 @@ static int unit_test_gelu_left_tail(void) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_gelu_unit_tests(void) {
   printf("Testing the GELU functions:\n");
   printf("------------------------------\n");
