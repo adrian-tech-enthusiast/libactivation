@@ -8,24 +8,7 @@ on:
 permissions:
   contents: write
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  attach-header:
-    name: Attach the public header
-    runs-on: ubuntu-latest
-    steps:
-      - name: Set ownership
-        run: |
-          chown -R $(id -u):$(id -g) $PWD
-
-      - name: Checkout Repo
-        uses: actions/checkout@v4
-
-      - name: Attach the public header
-        run: |
-          gh release upload "${{ github.event.release.tag_name }}" include/activation.h --clobber
-        env:
-          GH_TOKEN: ${{ github.token }}
+  release:
+    name: Release
+    uses: adrian-tech-enthusiast/c-library-ci/.github/workflows/release.yml@0d3b53c2dfddfc9baf23d3ce506a5d915fc7d431  # v1.0.0
