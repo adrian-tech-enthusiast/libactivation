@@ -134,8 +134,8 @@ int run_sigmoid_unit_tests(void) {
       {2.0, 0.1049935854035065},
       // Sigmoid'(-1.0) approx 0.19661193324148185.
       {-1.0, 0.19661193324148185},
-      // Sigmoid'(2) should 0.1049935854035065.
-      {2.0, 0.1049935854035065},
+      // Sigmoid'(-2.0) approx 0.1049935854035065.
+      {-2.0, 0.1049935854035065},
   };
   // Count the rows of the derivative table: the loop reads its bound from
   // the table itself, so no row can be skipped.

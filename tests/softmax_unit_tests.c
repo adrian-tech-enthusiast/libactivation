@@ -21,7 +21,11 @@
  */
 static int unit_test_isoftmax(const double *x, double *result, double *expected, int len) {
   const char *callback_name = "isoftmax";
-  isoftmax(x, result, len);
+  // A refused call writes nothing: the values in result would be the caller's.
+  if (isoftmax(x, result, len) == NULL) {
+    printf("%s refused the input: Test Failed\n\n", callback_name);
+    return EXIT_FAILURE;
+  }
   double tolerance = 0.000001;
   double input, expected_output, actual_output;
   printf("%s:\n", callback_name);
@@ -60,7 +64,11 @@ static int unit_test_isoftmax(const double *x, double *result, double *expected,
  */
 static int unit_test_isoftmaxf(const float *x, float *result, float *expected, int len) {
   const char *callback_name = "isoftmaxf";
-  isoftmaxf(x, result, len);
+  // A refused call writes nothing: the values in result would be the caller's.
+  if (isoftmaxf(x, result, len) == NULL) {
+    printf("%s refused the input: Test Failed\n\n", callback_name);
+    return EXIT_FAILURE;
+  }
   float tolerance = 0.000001f;
   float input, expected_output, actual_output;
   printf("%s:\n", callback_name);
@@ -100,7 +108,11 @@ static int unit_test_isoftmaxf(const float *x, float *result, float *expected, i
  */
 static int unit_test_isoftmaxl(const long double *x, long double *result, long double *expected, int len) {
   const char *callback_name = "isoftmaxl";
-  isoftmaxl(x, result, len);
+  // A refused call writes nothing: the values in result would be the caller's.
+  if (isoftmaxl(x, result, len) == NULL) {
+    printf("%s refused the input: Test Failed\n\n", callback_name);
+    return EXIT_FAILURE;
+  }
   long double tolerance = 0.000001;
   long double input, expected_output, actual_output;
   printf("%s:\n", callback_name);
