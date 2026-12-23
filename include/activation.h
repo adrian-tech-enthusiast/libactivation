@@ -1,8 +1,19 @@
 #ifndef ACTIVATION_H
 #define ACTIVATION_H
 
+#include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stddef.h>
+
+/**
+ * What libactivation assumes about the machine. A compiler that has it otherwise
+ * stops here with the message.
+ */
+_Static_assert(CHAR_BIT == 8, "libactivation needs bytes of 8 bits: the sizes of its numbers are counted in them");
+_Static_assert(INT_MAX == 2147483647, "libactivation needs an int of 32 bits: the length of a vector is one");
+_Static_assert(FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128, "libactivation needs the usual float of 32 bits (IEEE 754): its results would be rounded in another way");
+_Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs the usual double of 64 bits (IEEE 754): its results would be rounded in another way");
 
 /**
  * Sigmoid Function.
@@ -190,8 +201,8 @@ static inline double itanh(double x) {
  *   The derivative value of the tanh function for the given double.
  */
 static inline double itanh_derivative(double x) {
-  double tanh = itanh(x);
-  return 1 - tanh * tanh;
+  double tanh_value = itanh(x);
+  return 1 - tanh_value * tanh_value;
 }
 
 /**
@@ -229,8 +240,8 @@ static inline float itanhf(float x) {
  *   The derivative value of the tanh function for the given float.
  */
 static inline float itanhf_derivative(float x) {
-  float tanhf = itanhf(x);
-  return 1 - tanhf * tanhf;
+  float tanh_value = itanhf(x);
+  return 1 - tanh_value * tanh_value;
 }
 
 /**
@@ -268,8 +279,8 @@ static inline long double itanhl(long double x) {
  *   The derivative value of the tanh function for the given long double.
  */
 static inline long double itanhl_derivative(long double x) {
-  long double tanhl = itanhl(x);
-  return 1 - tanhl * tanhl;
+  long double tanh_value = itanhl(x);
+  return 1 - tanh_value * tanh_value;
 }
 
 /**

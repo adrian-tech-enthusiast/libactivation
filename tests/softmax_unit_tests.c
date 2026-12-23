@@ -27,12 +27,11 @@ static int unit_test_isoftmax(const double *x, double *result, double *expected,
     return EXIT_FAILURE;
   }
   double tolerance = 0.000001;
-  double input, expected_output, actual_output;
   printf("%s:\n", callback_name);
   for (int i = 0; i < len; i++) {
-    input = x[i];
-    expected_output = expected[i];
-    actual_output = result[i];
+    double input = x[i];
+    double expected_output = expected[i];
+    double actual_output = result[i];
     printf("  Input:    %.11f \n", input);
     printf("  Expected: %.11f \n", expected_output);
     printf("  Got:      %.11f \n", actual_output);
@@ -70,12 +69,11 @@ static int unit_test_isoftmaxf(const float *x, float *result, float *expected, i
     return EXIT_FAILURE;
   }
   float tolerance = 0.000001f;
-  float input, expected_output, actual_output;
   printf("%s:\n", callback_name);
   for (int i = 0; i < len; i++) {
-    input = x[i];
-    expected_output = expected[i];
-    actual_output = result[i];
+    float input = x[i];
+    float expected_output = expected[i];
+    float actual_output = result[i];
     // The format takes a double; the float is promoted, so cast it explicitly.
     printf("  Input:    %.11f \n", (double)input);
     printf("  Expected: %.11f \n", (double)expected_output);
@@ -114,12 +112,11 @@ static int unit_test_isoftmaxl(const long double *x, long double *result, long d
     return EXIT_FAILURE;
   }
   long double tolerance = 0.000001;
-  long double input, expected_output, actual_output;
   printf("%s:\n", callback_name);
   for (int i = 0; i < len; i++) {
-    input = x[i];
-    expected_output = expected[i];
-    actual_output = result[i];
+    long double input = x[i];
+    long double expected_output = expected[i];
+    long double actual_output = result[i];
     printf("  Input:    %.11Lf \n", input);
     printf("  Expected: %.11Lf \n", expected_output);
     printf("  Got:      %.11Lf \n", actual_output);
