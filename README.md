@@ -1,5 +1,9 @@
 # libactivation
 
+| **Language** | **Coverage** |
+|---|---|
+| ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libactivation/actions/workflows/unit-tests.yml) |
+
 A C library with the activation functions of neural networks: sigmoid, tanh, ReLU, GELU, softmax and
 the identity. It is one header, so the compiler can place each function's code where it is called.
 
