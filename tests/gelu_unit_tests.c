@@ -178,7 +178,7 @@ static int unit_test_igelul_relative(long double x, long double expected) {
   printf("  Got:      %.13Le \n", result);
   printf("  Result:   ");
   // Use a small relative tolerance for floating-point comparison.
-  // fabsl would truncate the difference to a double; it keeps it a long double.
+  // fabs would truncate the difference to a double; fabsl keeps it a long double.
   if (fabsl((result - expected) / expected) < 0.0000000000001) {
     printf("Test Passed\n\n");
     return EXIT_SUCCESS;
@@ -273,7 +273,7 @@ static int unit_test_igelul_derivative_relative(long double x, long double expec
   printf("  Got:      %.13Le \n", result);
   printf("  Result:   ");
   // Use a small relative tolerance for floating-point comparison.
-  // fabsl would truncate the difference to a double; it keeps it a long double.
+  // fabs would truncate the difference to a double; fabsl keeps it a long double.
   if (fabsl((result - expected) / expected) < 0.0000000000001) {
     printf("Test Passed\n\n");
     return EXIT_SUCCESS;
