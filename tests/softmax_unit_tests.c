@@ -363,6 +363,37 @@ static int unit_test_isoftmaxl_refusals(void) {
   return EXIT_SUCCESS;
 }
 
+/**
+ * Test the three functions with a largest value that isn't the last one.
+ *
+ * It is also too large for the exponential function. So a function that takes
+ * another value as the maximum gives a result that isn't a number.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_isoftmax_maximum_in_the_middle(void) {
+  const long double middle_inputl[] = {1.0L, 20000.0L, 2.0L};
+  long double middle_outputl[] = {0, 0, 0};
+  long double middle_expectedl[] = {0, 1, 0};
+  if (unit_test_isoftmaxl(middle_inputl, middle_outputl, middle_expectedl, 3) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  const float middle_inputf[] = {1.0f, 1000.0f, 2.0f};
+  float middle_outputf[] = {0, 0, 0};
+  float middle_expectedf[] = {0, 1, 0};
+  if (unit_test_isoftmaxf(middle_inputf, middle_outputf, middle_expectedf, 3) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  const double middle_input[] = {1.0, 1000.0, 2.0};
+  double middle_output[] = {0, 0, 0};
+  double middle_expected[] = {0, 1, 0};
+  if (unit_test_isoftmax(middle_input, middle_output, middle_expected, 3) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
 /** {@inheritdoc} */
 int run_softmax_unit_tests(void) {
   printf("Testing the Softmax functions:\n");
@@ -388,6 +419,10 @@ int run_softmax_unit_tests(void) {
   double expected[] = {0.00626879, 0.01704033, 0.04632042, 0.93037047};
   int len = sizeof(input) / sizeof(double);
   if (unit_test_isoftmax(input, output, expected, len) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  // The largest value isn't always the last one.
+  if (unit_test_isoftmax_maximum_in_the_middle() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   // The refusals: a NULL input, a NULL output and a length below 1.
