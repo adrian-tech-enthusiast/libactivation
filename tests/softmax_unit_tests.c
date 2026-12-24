@@ -1,8 +1,21 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <test.h>
 #include "../include/activation.h"
 #include "unit_test_callbacks.h"
 #include "softmax_unit_tests.h"
+
+/**
+ * The room for a check's name: the name of a function and the place of a value.
+ */
+#define NAME_SIZE 64
+
+/**
+ * The largest difference that passes: the expected values have eight digits.
+ */
+#define TOLERANCE 1e-6
+#define TOLERANCE_F 1e-6f
+#define TOLERANCE_L 1e-6L
 
 /**
  * Unit testing for the isoftmax(x, len) function.
@@ -20,30 +33,17 @@
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmax(const double *x, double *result, double *expected, int len) {
-  const char *callback_name = "isoftmax";
   // A refused call writes nothing: the values in result would be the caller's.
   if (isoftmax(x, result, len) == NULL) {
-    printf("%s refused the input: Test Failed\n\n", callback_name);
-    return EXIT_FAILURE;
+    return unit_test_report("isoftmax()", 0, "a right input is refused");
   }
-  double tolerance = 0.000001;
-  printf("%s:\n", callback_name);
+  int failures = 0;
   for (int i = 0; i < len; i++) {
-    double input = x[i];
-    double expected_output = expected[i];
-    double actual_output = result[i];
-    printf("  Input:    %.11f \n", input);
-    printf("  Expected: %.11f \n", expected_output);
-    printf("  Got:      %.11f \n", actual_output);
-    printf("  Result:   ");
-    if (fabs(actual_output - expected_output) < tolerance) {
-      printf("Test Passed\n\n");
-    } else {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "isoftmax(), value %d of %d", i + 1, len);  // The name always fits: two numbers of at most 11 characters.
+    failures += unit_test_value(name, result[i], expected[i], TOLERANCE);
   }
-  return EXIT_SUCCESS;
+  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /**
@@ -62,31 +62,17 @@ static int unit_test_isoftmax(const double *x, double *result, double *expected,
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmaxf(const float *x, float *result, float *expected, int len) {
-  const char *callback_name = "isoftmaxf";
   // A refused call writes nothing: the values in result would be the caller's.
   if (isoftmaxf(x, result, len) == NULL) {
-    printf("%s refused the input: Test Failed\n\n", callback_name);
-    return EXIT_FAILURE;
+    return unit_test_report("isoftmaxf()", 0, "a right input is refused");
   }
-  float tolerance = 0.000001f;
-  printf("%s:\n", callback_name);
+  int failures = 0;
   for (int i = 0; i < len; i++) {
-    float input = x[i];
-    float expected_output = expected[i];
-    float actual_output = result[i];
-    // The format takes a double; the float is promoted, so cast it explicitly.
-    printf("  Input:    %.11f \n", (double)input);
-    printf("  Expected: %.11f \n", (double)expected_output);
-    printf("  Got:      %.11f \n", (double)actual_output);
-    printf("  Result:   ");
-    if (fabs(actual_output - expected_output) < (double)tolerance) {
-      printf("Test Passed\n\n");
-    } else {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "isoftmaxf(), value %d of %d", i + 1, len);  // The name always fits: two numbers of at most 11 characters.
+    failures += unit_test_valuef(name, result[i], expected[i], TOLERANCE_F);
   }
-  return EXIT_SUCCESS;
+  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /**
@@ -105,31 +91,17 @@ static int unit_test_isoftmaxf(const float *x, float *result, float *expected, i
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmaxl(const long double *x, long double *result, long double *expected, int len) {
-  const char *callback_name = "isoftmaxl";
   // A refused call writes nothing: the values in result would be the caller's.
   if (isoftmaxl(x, result, len) == NULL) {
-    printf("%s refused the input: Test Failed\n\n", callback_name);
-    return EXIT_FAILURE;
+    return unit_test_report("isoftmaxl()", 0, "a right input is refused");
   }
-  long double tolerance = 0.000001;
-  printf("%s:\n", callback_name);
+  int failures = 0;
   for (int i = 0; i < len; i++) {
-    long double input = x[i];
-    long double expected_output = expected[i];
-    long double actual_output = result[i];
-    printf("  Input:    %.11Lf \n", input);
-    printf("  Expected: %.11Lf \n", expected_output);
-    printf("  Got:      %.11Lf \n", actual_output);
-    printf("  Result:   ");
-    // fabs would truncate the difference to a double; fabsl keeps it a long double.
-    if (fabsl(actual_output - expected_output) < tolerance) {
-      printf("Test Passed\n\n");
-    } else {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "isoftmaxl(), value %d of %d", i + 1, len);  // The name always fits: two numbers of at most 11 characters.
+    failures += unit_test_valuel(name, result[i], expected[i], TOLERANCE_L);
   }
-  return EXIT_SUCCESS;
+  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /**
@@ -151,19 +123,13 @@ static int unit_test_isoftmaxl(const long double *x, long double *result, long d
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmax_case_refused(const char *case_name, double *returned, const double *output, int len, double sentinel) {
-  printf("  %s: ", case_name);
-  if (returned != NULL) {
-    printf("Test Failed (it returned a pointer)\n\n");
-    return EXIT_FAILURE;
-  }
+  int is_untouched = 1;
   for (int i = 0; i < len; i++) {
     if (output[i] != sentinel) {
-      printf("Test Failed (it wrote into the output)\n\n");
-      return EXIT_FAILURE;
+      is_untouched = 0;
     }
   }
-  printf("Test Passed\n\n");
-  return EXIT_SUCCESS;
+  return unit_test_report("isoftmax()", (returned == NULL && is_untouched == 1), case_name);
 }
 
 /**
@@ -185,19 +151,13 @@ static int unit_test_isoftmax_case_refused(const char *case_name, double *return
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmaxf_case_refused(const char *case_name, float *returned, const float *output, int len, float sentinel) {
-  printf("  %s: ", case_name);
-  if (returned != NULL) {
-    printf("Test Failed (it returned a pointer)\n\n");
-    return EXIT_FAILURE;
-  }
+  int is_untouched = 1;
   for (int i = 0; i < len; i++) {
     if (output[i] != sentinel) {
-      printf("Test Failed (it wrote into the output)\n\n");
-      return EXIT_FAILURE;
+      is_untouched = 0;
     }
   }
-  printf("Test Passed\n\n");
-  return EXIT_SUCCESS;
+  return unit_test_report("isoftmaxf()", (returned == NULL && is_untouched == 1), case_name);
 }
 
 /**
@@ -219,19 +179,13 @@ static int unit_test_isoftmaxf_case_refused(const char *case_name, float *return
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmaxl_case_refused(const char *case_name, long double *returned, const long double *output, int len, long double sentinel) {
-  printf("  %s: ", case_name);
-  if (returned != NULL) {
-    printf("Test Failed (it returned a pointer)\n\n");
-    return EXIT_FAILURE;
-  }
+  int is_untouched = 1;
   for (int i = 0; i < len; i++) {
     if (output[i] != sentinel) {
-      printf("Test Failed (it wrote into the output)\n\n");
-      return EXIT_FAILURE;
+      is_untouched = 0;
     }
   }
-  printf("Test Passed\n\n");
-  return EXIT_SUCCESS;
+  return unit_test_report("isoftmaxl()", (returned == NULL && is_untouched == 1), case_name);
 }
 
 /**
@@ -242,7 +196,6 @@ static int unit_test_isoftmaxl_case_refused(const char *case_name, long double *
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmax_refusals(void) {
-  printf("isoftmax refusals:\n");
   // A softmax output is a probability in (0, 1), so a negative sentinel can
   // never be a valid result: it marks the output as untouched.
   const double sentinel = -1.0;
@@ -285,7 +238,6 @@ static int unit_test_isoftmax_refusals(void) {
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmaxf_refusals(void) {
-  printf("isoftmaxf refusals:\n");
   // A softmax output is a probability in (0, 1), so a negative sentinel can
   // never be a valid result: it marks the output as untouched.
   const float sentinel = -1.0f;
@@ -328,7 +280,6 @@ static int unit_test_isoftmaxf_refusals(void) {
  *   The constant that represent the test exit status.
  */
 static int unit_test_isoftmaxl_refusals(void) {
-  printf("isoftmaxl refusals:\n");
   // A softmax output is a probability in (0, 1), so a negative sentinel can
   // never be a valid result: it marks the output as untouched.
   const long double sentinel = -1.0L;

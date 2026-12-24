@@ -1,9 +1,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <test.h>
 #include "../include/activation.h"
 #include "unit_test_callbacks.h"
 #include "gelu_unit_tests.h"
+
+/**
+ * The largest difference that passes in the left tail, as a part of the expected value.
+ * A float carries about seven digits, so its tolerance is larger.
+ */
+#define RELATIVE_TOLERANCE 1e-13
+#define RELATIVE_TOLERANCE_F 1e-6f
+#define RELATIVE_TOLERANCE_L 1e-13L
 
 /**
  * Unit testing for the igelu(x) function.
@@ -111,18 +120,8 @@ static int unit_test_igelul_derivative(long double x, long double expected) {
  */
 static int unit_test_igelu_relative(double x, double expected) {
   double result = igelu(x);
-  printf("igelu(%.1f):\n", x);
-  printf("  Expected: %.13e \n", expected);
-  printf("  Got:      %.13e \n", result);
-  printf("  Result:   ");
-  // Use a small relative tolerance for floating-point comparison.
-  if (fabs((result - expected) / expected) < 0.0000000000001) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  double tolerance = RELATIVE_TOLERANCE * fabs(expected);
+  return unit_test_value("igelu(), the left tail", result, expected, tolerance);
 }
 
 /**
@@ -141,20 +140,8 @@ static int unit_test_igelu_relative(double x, double expected) {
  */
 static int unit_test_igeluf_relative(float x, float expected) {
   float result = igeluf(x);
-  // The format takes a double; the float is promoted, so cast it explicitly.
-  printf("igeluf(%.1f):\n", (double)x);
-  printf("  Expected: %.9e \n", (double)expected);
-  printf("  Got:      %.9e \n", (double)result);
-  printf("  Result:   ");
-  // Use a small relative tolerance for floating-point comparison; a float
-  // carries about seven digits, so it is looser than the double one.
-  if (fabs((result - expected) / expected) < 0.000001) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  float tolerance = RELATIVE_TOLERANCE_F * fabsf(expected);
+  return unit_test_valuef("igeluf(), the left tail", result, expected, tolerance);
 }
 
 /**
@@ -173,19 +160,8 @@ static int unit_test_igeluf_relative(float x, float expected) {
  */
 static int unit_test_igelul_relative(long double x, long double expected) {
   long double result = igelul(x);
-  printf("igelul(%Lf):\n", x);
-  printf("  Expected: %.13Le \n", expected);
-  printf("  Got:      %.13Le \n", result);
-  printf("  Result:   ");
-  // Use a small relative tolerance for floating-point comparison.
-  // fabs would truncate the difference to a double; fabsl keeps it a long double.
-  if (fabsl((result - expected) / expected) < 0.0000000000001) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  long double tolerance = RELATIVE_TOLERANCE_L * fabsl(expected);
+  return unit_test_valuel("igelul(), the left tail", result, expected, tolerance);
 }
 
 /**
@@ -204,18 +180,8 @@ static int unit_test_igelul_relative(long double x, long double expected) {
  */
 static int unit_test_igelu_derivative_relative(double x, double expected) {
   double result = igelu_derivative(x);
-  printf("igelu_derivative(%.1f):\n", x);
-  printf("  Expected: %.13e \n", expected);
-  printf("  Got:      %.13e \n", result);
-  printf("  Result:   ");
-  // Use a small relative tolerance for floating-point comparison.
-  if (fabs((result - expected) / expected) < 0.0000000000001) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  double tolerance = RELATIVE_TOLERANCE * fabs(expected);
+  return unit_test_value("igelu_derivative(), the left tail", result, expected, tolerance);
 }
 
 /**
@@ -235,20 +201,8 @@ static int unit_test_igelu_derivative_relative(double x, double expected) {
  */
 static int unit_test_igeluf_derivative_relative(float x, float expected) {
   float result = igeluf_derivative(x);
-  // The format takes a double; the float is promoted, so cast it explicitly.
-  printf("igeluf_derivative(%.1f):\n", (double)x);
-  printf("  Expected: %.9e \n", (double)expected);
-  printf("  Got:      %.9e \n", (double)result);
-  printf("  Result:   ");
-  // Use a small relative tolerance for floating-point comparison; a float
-  // carries about seven digits, so it is looser than the double one.
-  if (fabs((result - expected) / expected) < 0.000001) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  float tolerance = RELATIVE_TOLERANCE_F * fabsf(expected);
+  return unit_test_valuef("igeluf_derivative(), the left tail", result, expected, tolerance);
 }
 
 /**
@@ -268,19 +222,8 @@ static int unit_test_igeluf_derivative_relative(float x, float expected) {
  */
 static int unit_test_igelul_derivative_relative(long double x, long double expected) {
   long double result = igelul_derivative(x);
-  printf("igelul_derivative(%Lf):\n", x);
-  printf("  Expected: %.13Le \n", expected);
-  printf("  Got:      %.13Le \n", result);
-  printf("  Result:   ");
-  // Use a small relative tolerance for floating-point comparison.
-  // fabs would truncate the difference to a double; fabsl keeps it a long double.
-  if (fabsl((result - expected) / expected) < 0.0000000000001) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  long double tolerance = RELATIVE_TOLERANCE_L * fabsl(expected);
+  return unit_test_valuel("igelul_derivative(), the left tail", result, expected, tolerance);
 }
 
 /**

@@ -5,7 +5,9 @@
 | ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libactivation/actions/workflows/unit-tests.yml) |
 
 A C library with the activation functions of neural networks: sigmoid, tanh, ReLU, GELU, softmax and
-the identity. It is one header, so the compiler can place each function's code where it is called.
+the identity. They follow the book [Deep Learning](https://www.deeplearningbook.org) and the
+[paper on GELU](https://arxiv.org/abs/1606.08415). The library is one header, so the compiler can
+place each function's code where it is called.
 
 ## Features
 
@@ -14,6 +16,25 @@ the identity. It is one header, so the compiler can place each function's code w
 - **Derivatives for training:** sigmoid, tanh and GELU have theirs, such as `isigmoid_derivative()`.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
 - **Nothing to link:** no library file, no global state, no allocation.
+
+## Standards and papers
+
+| Source | What the library takes from it | Where |
+|---|---|---|
+| Ian Goodfellow, Yoshua Bengio and Aaron Courville, [Deep Learning](https://www.deeplearningbook.org) (MIT Press, 2016), section 3.10, equations 3.30 and 3.34 | sigmoid and its derivative | `isigmoid()`, `isigmoid_derivative()` |
+| the same, [section 6.3.2](https://www.deeplearningbook.org/contents/mlp.html), equation 6.39 | tanh as an activation function | `itanh()` |
+| the same, section 6.2.2.3, equations 6.29 and 6.33 | softmax, in the form that stays finite | `isoftmax()` |
+| Vinod Nair and Geoffrey E. Hinton, [Rectified Linear Units Improve Restricted Boltzmann Machines](https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf) (ICML, 2010), section 4 | ReLU, max(0, x) | `irelu()` |
+| Dan Hendrycks and Kevin Gimpel, [Gaussian Error Linear Units (GELUs)](https://arxiv.org/abs/1606.08415) (2016), section 2 | GELU, in its exact form | `igelu()` |
+
+What is different:
+
+- **GELU:** the paper also has two faster forms, with `tanh()` and with the sigmoid. They give slightly
+  other numbers, and this library has neither. The exact one is computed with `erfc()` in place of
+  `erf()`, which keeps the digits of large negative inputs.
+- **ReLU:** the paper adds noise to its units in a part of the training. This one is the function without
+  noise.
+- **The derivatives of tanh and GELU** aren't in these sources. They come from the usual rules of calculus.
 
 ## Requirements
 

@@ -1,3 +1,15 @@
+/**
+ * @file activation.h
+ * @brief The activation functions of neural networks.
+ *
+ * @see https://www.deeplearningbook.org
+ *   Goodfellow, I., Bengio, Y. and Courville, A. (2016). Deep Learning. MIT Press.
+ * @see https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf
+ *   Nair, V. and Hinton, G. E. (2010). Rectified Linear Units Improve Restricted
+ *   Boltzmann Machines. International Conference on Machine Learning.
+ * @see https://arxiv.org/abs/1606.08415
+ *   Hendrycks, D. and Gimpel, K. (2016). Gaussian Error Linear Units (GELUs).
+ */
 #ifndef ACTIVATION_H
 #define ACTIVATION_H
 
@@ -33,7 +45,8 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs t
  * into the code where it is invoked. Consequently, this approach minimizes the
  * overhead typically incurred by function calls.
  *
- * @see https://en.wikipedia.org/wiki/Sigmoid_function
+ * @see https://www.deeplearningbook.org/contents/prob.html
+ *   Deep Learning, section 3.10: equation 3.30, and 3.34 for the derivative.
  */
 
 /**
@@ -121,7 +134,7 @@ static inline long double isigmoidl_derivative(long double x) {
  * Hyperbolic Tangent Function.
  *
  * tanh(x) is a nonlinear activation function, with its center at 0 and
- * its value ranging between –1 to 1.
+ * its value ranging between -1 and 1.
  *
  * tanh(x) can be expressed in numerous ways depending on the need, it can be
  * defined using the exponential function in several slightly different but
@@ -154,7 +167,7 @@ static inline long double isigmoidl_derivative(long double x) {
  * expression for the derivative of tanh(x):
  *
  * 1. Standard Derivative Definition:
- *    tanh'(x) = 1 - tanh²(x)
+ *    tanh'(x) = 1 - tanh(x)^2
  *
  * Note: We define the function as 'static inline' to enhance performance
  * and reduce execution time. This choice is made because the function is
@@ -162,8 +175,11 @@ static inline long double isigmoidl_derivative(long double x) {
  * into the code where it is invoked. Consequently, this approach minimizes the
  * overhead typically incurred by function calls.
  *
- * @see https://en.wikipedia.org/wiki/Hyperbolic_functions
- * @see https://www.mathworks.com/help/matlab/ref/tanh.html#bt7lj8r-3
+ * @see https://www.deeplearningbook.org/contents/mlp.html
+ *   Deep Learning, section 6.3.2: tanh as an activation function, equation 6.39.
+ * @see https://dlmf.nist.gov/4.28
+ *   NIST Digital Library of Mathematical Functions, section 4.28: form #1, by the
+ *   equations 4.28.1, 4.28.2 and 4.28.4.
  */
 
 /**
@@ -307,7 +323,8 @@ static inline long double itanhl_derivative(long double x) {
  * into the code where it is invoked. Consequently, this approach minimizes the
  * overhead typically incurred by function calls.
  *
- * @see https://en.wikipedia.org/wiki/Softmax_function
+ * @see https://www.deeplearningbook.org/contents/mlp.html
+ *   Deep Learning, section 6.2.2.3: equation 6.29, computed as equation 6.33.
  */
 
 /**
@@ -328,8 +345,8 @@ static inline long double itanhl_derivative(long double x) {
  *   The output result vector; otherwise NULL.
  */
 static inline double *isoftmax(const double *x, double *output, int len) {
-  // Refuse a NULL input, a NULL output or a length below 1: they used to
-  // read x[0] out of bounds or crash the caller.
+  // Refuse a NULL input, a NULL output or a length below 1: x[0] is
+  // read below, and there would be no value to return.
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
@@ -340,7 +357,7 @@ static inline double *isoftmax(const double *x, double *output, int len) {
       max = x[i];
     }
   }
-  // Subtract the max and exponentiate.
+  // Subtract the max and exponentiate: Deep Learning, equation 6.33.
   double sum = 0.0;
   for (int j = 0; j < len; j++) {
     output[j] = exp(x[j] - max);
@@ -371,8 +388,8 @@ static inline double *isoftmax(const double *x, double *output, int len) {
  *   The output result vector; otherwise NULL.
  */
 static inline float *isoftmaxf(const float *x, float *output, int len) {
-  // Refuse a NULL input, a NULL output or a length below 1: they used to
-  // read x[0] out of bounds or crash the caller.
+  // Refuse a NULL input, a NULL output or a length below 1: x[0] is
+  // read below, and there would be no value to return.
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
@@ -383,7 +400,7 @@ static inline float *isoftmaxf(const float *x, float *output, int len) {
       max = x[i];
     }
   }
-  // Subtract the max and exponentiate.
+  // Subtract the max and exponentiate: Deep Learning, equation 6.33.
   float sum = 0.0;
   for (int j = 0; j < len; j++) {
     output[j] = expf(x[j] - max);
@@ -414,8 +431,8 @@ static inline float *isoftmaxf(const float *x, float *output, int len) {
  *   The output result vector; otherwise NULL.
  */
 static inline long double *isoftmaxl(const long double *x, long double *output, int len) {
-  // Refuse a NULL input, a NULL output or a length below 1: they used to
-  // read x[0] out of bounds or crash the caller.
+  // Refuse a NULL input, a NULL output or a length below 1: x[0] is
+  // read below, and there would be no value to return.
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
@@ -426,7 +443,7 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
       max = x[i];
     }
   }
-  // Subtract the max and exponentiate.
+  // Subtract the max and exponentiate: Deep Learning, equation 6.33.
   long double sum = 0.0;
   for (int j = 0; j < len; j++) {
     output[j] = expl(x[j] - max);
@@ -458,7 +475,9 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
  * into the code where it is invoked. Consequently, this approach minimizes the
  * overhead typically incurred by function calls.
  *
- * @see https://en.wikipedia.org/wiki/Rectifier_(neural_networks)
+ * @see https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf
+ *   Nair and Hinton (2010), section 4: y = max(0, x), without the noise that section
+ *   2 adds.
  */
 
 /**
@@ -592,7 +611,11 @@ static inline long double identityl(long double x) {
  * into the code where it is invoked. Consequently, this approach minimizes the
  * overhead typically incurred by function calls.
  *
- * @see https://en.wikipedia.org/wiki/Gaussian_error_linear_unit
+ * This is the exact form. The approximations of the same paper, with tanh and with the
+ * sigmoid, give slightly other numbers.
+ *
+ * @see https://arxiv.org/abs/1606.08415
+ *   Hendrycks and Gimpel (2016), section 2: GELU(x) = x * Phi(x).
  */
 
 /**
