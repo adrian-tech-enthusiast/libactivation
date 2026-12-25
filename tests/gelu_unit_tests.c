@@ -15,6 +15,18 @@
 #define RELATIVE_TOLERANCE_L 1e-13L
 
 /**
+ * The numbers from -GRID_STEPS / GRID_STEPS_PER_UNIT to GRID_STEPS / GRID_STEPS_PER_UNIT, here
+ * from -40 to 40: they reach from one tail, where the derivative is 0, to the other one.
+ */
+#define GRID_STEPS 5120
+#define GRID_STEPS_PER_UNIT 128
+
+/**
+ * What the place of the derivative holds before a call: no derivative of the GELU is so large.
+ */
+#define UNTOUCHED 12345.0f
+
+/**
  * Unit testing for the igelu(x) function.
  *
  * @param double x
@@ -344,6 +356,78 @@ static int unit_test_gelu_left_tail(void) {
   return EXIT_SUCCESS;
 }
 
+/**
+ * Unit testing for the igelu_with_derivative(x) function: it gives the same bits as
+ * igelu(x) and igelu_derivative(x), with and without a place for the derivative.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_igelu_with_derivative(void) {
+  int is_same = 1;
+  for (int i = -GRID_STEPS; i <= GRID_STEPS; i++) {
+    double x = (double)i / GRID_STEPS_PER_UNIT;
+    double derivative = UNTOUCHED;
+    double value = igelu_with_derivative(x, &derivative);
+    double value_alone = igelu_with_derivative(x, NULL);
+    double expected_value = igelu(x);
+    double expected_derivative = igelu_derivative(x);
+    int is_same_value = (value == expected_value) && (value_alone == expected_value);
+    if ((is_same_value == 0) || (derivative != expected_derivative)) {
+      is_same = 0;
+    }
+  }
+  return unit_test_report("igelu_with_derivative()", is_same, "it gives the value and the derivative of the two other functions");
+}
+
+/**
+ * Unit testing for the igeluf_with_derivative(x) function: it gives the same bits as
+ * igeluf(x) and igeluf_derivative(x), with and without a place for the derivative.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_igeluf_with_derivative(void) {
+  int is_same = 1;
+  for (int i = -GRID_STEPS; i <= GRID_STEPS; i++) {
+    float x = (float)i / GRID_STEPS_PER_UNIT;
+    float derivative = UNTOUCHED;
+    float value = igeluf_with_derivative(x, &derivative);
+    float value_alone = igeluf_with_derivative(x, NULL);
+    float expected_value = igeluf(x);
+    float expected_derivative = igeluf_derivative(x);
+    int is_same_value = (value == expected_value) && (value_alone == expected_value);
+    if ((is_same_value == 0) || (derivative != expected_derivative)) {
+      is_same = 0;
+    }
+  }
+  return unit_test_report("igeluf_with_derivative()", is_same, "it gives the value and the derivative of the two other functions");
+}
+
+/**
+ * Unit testing for the igelul_with_derivative(x) function: it gives the same bits as
+ * igelul(x) and igelul_derivative(x), with and without a place for the derivative.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_igelul_with_derivative(void) {
+  int is_same = 1;
+  for (int i = -GRID_STEPS; i <= GRID_STEPS; i++) {
+    long double x = (long double)i / GRID_STEPS_PER_UNIT;
+    long double derivative = UNTOUCHED;
+    long double value = igelul_with_derivative(x, &derivative);
+    long double value_alone = igelul_with_derivative(x, NULL);
+    long double expected_value = igelul(x);
+    long double expected_derivative = igelul_derivative(x);
+    int is_same_value = (value == expected_value) && (value_alone == expected_value);
+    if ((is_same_value == 0) || (derivative != expected_derivative)) {
+      is_same = 0;
+    }
+  }
+  return unit_test_report("igelul_with_derivative()", is_same, "it gives the value and the derivative of the two other functions");
+}
+
 /** {@inheritdoc} */
 int run_gelu_unit_tests(void) {
   printf("Testing the GELU functions:\n");
@@ -356,6 +440,12 @@ int run_gelu_unit_tests(void) {
     return EXIT_FAILURE;
   }
   if (unit_test_gelu_left_tail() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  int failures = unit_test_igelu_with_derivative();
+  failures += unit_test_igeluf_with_derivative();
+  failures += unit_test_igelul_with_derivative();
+  if (failures != 0) {
     return EXIT_FAILURE;
   }
   // Tests Passed!.
