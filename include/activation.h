@@ -619,6 +619,48 @@ static inline long double identityl(long double x) {
  */
 
 /**
+ * Calculate the GELU(x) value for a double, and its derivative there.
+ *
+ * Both need the same erfc(), which takes most of the time, and this function calls it once.
+ * The results are those of igelu() and igelu_derivative().
+ *
+ * @param double x
+ *   The double value.
+ * @param double *derivative
+ *   The place for the derivative. NULL leaves it out.
+ *
+ * @return double
+ *   The GELU value.
+ */
+static inline double igelu_with_derivative(double x, double *derivative) {
+  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
+  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
+  double root_two = sqrt(2.0);
+  double scaled_x = -x / root_two;
+  double complementary_error_function = erfc(scaled_x);
+  double half_x = 0.5 * x;
+  double value = half_x * complementary_error_function;
+  if (derivative == NULL) {
+    return value;
+  }
+
+  // Phi(x), the standard normal CDF. It isn't value / x, because that would
+  // divide by zero at x = 0.
+  double normal_cdf = 0.5 * complementary_error_function;
+  // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
+  // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
+  // to a double.
+  const double sqrt_two_pi = 2.5066282746310005;
+  double squared_x = x * x;
+  double exponent = -0.5 * squared_x;
+  double normal_density = exp(exponent) / sqrt_two_pi;
+  // gelu'(x) = Phi(x) + x * phi(x).
+  double x_times_density = x * normal_density;
+  *derivative = normal_cdf + x_times_density;
+  return value;
+}
+
+/**
  * Calculate the GELU(x) value for a double.
  *
  * @param double x
@@ -628,13 +670,7 @@ static inline long double identityl(long double x) {
  *   The GELU value.
  */
 static inline double igelu(double x) {
-  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
-  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
-  double root_two = sqrt(2.0);
-  double scaled_x = -x / root_two;
-  double complementary_error_function = erfc(scaled_x);
-  double half_x = 0.5 * x;
-  return half_x * complementary_error_function;
+  return igelu_with_derivative(x, NULL);
 }
 
 /**
@@ -647,23 +683,51 @@ static inline double igelu(double x) {
  *   The derivative value of the GELU function for the given double.
  */
 static inline double igelu_derivative(double x) {
-  // Phi(x), the standard normal CDF. It is computed here, not as igelu(x) / x,
-  // because that would divide by zero at x = 0. The erfc form keeps every
-  // digit in the left tail, where 1 + erf cancels to 0.
-  double root_two = sqrt(2.0);
-  double scaled_x = -x / root_two;
-  double complementary_error_function = erfc(scaled_x);
-  double normal_cdf = 0.5 * complementary_error_function;
+  double derivative = 0.0;
+  (void)igelu_with_derivative(x, &derivative); // Only the derivative is asked for.
+  return derivative;
+}
+
+/**
+ * Calculate the GELU(x) value for a float, and its derivative there.
+ *
+ * Both need the same erfc(), which takes most of the time, and this function calls it once.
+ * The results are those of igeluf() and igeluf_derivative().
+ *
+ * @param float x
+ *   The float value.
+ * @param float *derivative
+ *   The place for the derivative. NULL leaves it out.
+ *
+ * @return float
+ *   The GELU value.
+ */
+static inline float igeluf_with_derivative(float x, float *derivative) {
+  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
+  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
+  float root_two = sqrtf(2.0f);
+  float scaled_x = -x / root_two;
+  float complementary_error_function = erfcf(scaled_x);
+  float half_x = 0.5f * x;
+  float value = half_x * complementary_error_function;
+  if (derivative == NULL) {
+    return value;
+  }
+
+  // Phi(x), the standard normal CDF. It isn't value / x, because that would
+  // divide by zero at x = 0.
+  float normal_cdf = 0.5f * complementary_error_function;
   // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
   // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
-  // to a double.
-  const double sqrt_two_pi = 2.5066282746310005;
-  double squared_x = x * x;
-  double exponent = -0.5 * squared_x;
-  double normal_density = exp(exponent) / sqrt_two_pi;
+  // to a float.
+  const float sqrt_two_pi = 2.50662827f;
+  float squared_x = x * x;
+  float exponent = -0.5f * squared_x;
+  float normal_density = expf(exponent) / sqrt_two_pi;
   // gelu'(x) = Phi(x) + x * phi(x).
-  double x_times_density = x * normal_density;
-  return normal_cdf + x_times_density;
+  float x_times_density = x * normal_density;
+  *derivative = normal_cdf + x_times_density;
+  return value;
 }
 
 /**
@@ -676,13 +740,7 @@ static inline double igelu_derivative(double x) {
  *   The GELU value.
  */
 static inline float igeluf(float x) {
-  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
-  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
-  float root_two = sqrtf(2.0f);
-  float scaled_x = -x / root_two;
-  float complementary_error_function = erfcf(scaled_x);
-  float half_x = 0.5f * x;
-  return half_x * complementary_error_function;
+  return igeluf_with_derivative(x, NULL);
 }
 
 /**
@@ -695,23 +753,51 @@ static inline float igeluf(float x) {
  *   The derivative value of the GELU function for the given float.
  */
 static inline float igeluf_derivative(float x) {
-  // Phi(x), the standard normal CDF. It is computed here, not as igeluf(x) / x,
-  // because that would divide by zero at x = 0. The erfc form keeps every
-  // digit in the left tail, where 1 + erf cancels to 0.
-  float root_two = sqrtf(2.0f);
-  float scaled_x = -x / root_two;
-  float complementary_error_function = erfcf(scaled_x);
-  float normal_cdf = 0.5f * complementary_error_function;
+  float derivative = 0.0f;
+  (void)igeluf_with_derivative(x, &derivative); // Only the derivative is asked for.
+  return derivative;
+}
+
+/**
+ * Calculate the GELU(x) value for a long double, and its derivative there.
+ *
+ * Both need the same erfc(), which takes most of the time, and this function calls it once.
+ * The results are those of igelul() and igelul_derivative().
+ *
+ * @param long double x
+ *   The long double value.
+ * @param long double *derivative
+ *   The place for the derivative. NULL leaves it out.
+ *
+ * @return long double
+ *   The GELU value.
+ */
+static inline long double igelul_with_derivative(long double x, long double *derivative) {
+  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
+  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
+  long double root_two = sqrtl(2.0L);
+  long double scaled_x = -x / root_two;
+  long double complementary_error_function = erfcl(scaled_x);
+  long double half_x = 0.5L * x;
+  long double value = half_x * complementary_error_function;
+  if (derivative == NULL) {
+    return value;
+  }
+
+  // Phi(x), the standard normal CDF. It isn't value / x, because that would
+  // divide by zero at x = 0.
+  long double normal_cdf = 0.5L * complementary_error_function;
   // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
   // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
-  // to a float.
-  const float sqrt_two_pi = 2.50662827f;
-  float squared_x = x * x;
-  float exponent = -0.5f * squared_x;
-  float normal_density = expf(exponent) / sqrt_two_pi;
+  // to a long double.
+  const long double sqrt_two_pi = 2.5066282746310005024157653L;
+  long double squared_x = x * x;
+  long double exponent = -0.5L * squared_x;
+  long double normal_density = expl(exponent) / sqrt_two_pi;
   // gelu'(x) = Phi(x) + x * phi(x).
-  float x_times_density = x * normal_density;
-  return normal_cdf + x_times_density;
+  long double x_times_density = x * normal_density;
+  *derivative = normal_cdf + x_times_density;
+  return value;
 }
 
 /**
@@ -724,13 +810,7 @@ static inline float igeluf_derivative(float x) {
  *   The GELU value.
  */
 static inline long double igelul(long double x) {
-  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
-  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
-  long double root_two = sqrtl(2.0L);
-  long double scaled_x = -x / root_two;
-  long double complementary_error_function = erfcl(scaled_x);
-  long double half_x = 0.5L * x;
-  return half_x * complementary_error_function;
+  return igelul_with_derivative(x, NULL);
 }
 
 /**
@@ -743,23 +823,9 @@ static inline long double igelul(long double x) {
  *   The derivative value of the GELU function for the given long double.
  */
 static inline long double igelul_derivative(long double x) {
-  // Phi(x), the standard normal CDF. It is computed here, not as igelul(x) / x,
-  // because that would divide by zero at x = 0. The erfc form keeps every
-  // digit in the left tail, where 1 + erf cancels to 0.
-  long double root_two = sqrtl(2.0L);
-  long double scaled_x = -x / root_two;
-  long double complementary_error_function = erfcl(scaled_x);
-  long double normal_cdf = 0.5L * complementary_error_function;
-  // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
-  // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
-  // to a long double.
-  const long double sqrt_two_pi = 2.5066282746310005024157653L;
-  long double squared_x = x * x;
-  long double exponent = -0.5L * squared_x;
-  long double normal_density = expl(exponent) / sqrt_two_pi;
-  // gelu'(x) = Phi(x) + x * phi(x).
-  long double x_times_density = x * normal_density;
-  return normal_cdf + x_times_density;
+  long double derivative = 0.0L;
+  (void)igelul_with_derivative(x, &derivative); // Only the derivative is asked for.
+  return derivative;
 }
 
 #endif // ACTIVATION_H

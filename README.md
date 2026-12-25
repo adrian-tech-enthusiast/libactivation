@@ -14,6 +14,7 @@ place each function's code where it is called.
 - **Three precisions:** each function comes for `double`, for `float` with the suffix `f`, and for
   `long double` with the suffix `l`: `isigmoid()`, `isigmoidf()` and `isigmoidl()`.
 - **Derivatives for training:** sigmoid, tanh and GELU have theirs, such as `isigmoid_derivative()`.
+  `igelu_with_derivative()` gives the GELU and its derivative together, in about a third less time.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
 - **Nothing to link:** no library file, no global state, no allocation.
 
@@ -118,6 +119,7 @@ Each function is described in [`include/activation.h`](include/activation.h). Th
 | `double isigmoid(double x)`, `double isigmoid_derivative(double x)` | sigmoid, 1 / (1 + e^-x) |
 | `double itanh(double x)`, `double itanh_derivative(double x)` | the hyperbolic tangent |
 | `double igelu(double x)`, `double igelu_derivative(double x)` | GELU, x times the normal distribution's probability below x |
+| `double igelu_with_derivative(double x, double *derivative)` | GELU, and its derivative in `*derivative`; NULL leaves the derivative out |
 | `double irelu(double x)` | ReLU: x when it is positive, otherwise 0 |
 | `double identity(double x)` | x itself |
 | `double *isoftmax(const double *x, double *output, int len)` | softmax of `len` scores into `output` |
