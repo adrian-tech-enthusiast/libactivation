@@ -46,10 +46,10 @@ You need a C compiler, such as `gcc` or `clang`, and the math library that comes
 The library is one header, `activation.h`: each function is `static inline`, so there is nothing to
 link. The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). These commands
-install version 1.2.0:
+install version 1.3.0:
 
 ```bash
-VERSION=v1.2.0
+VERSION=v1.3.0
 sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/$VERSION/include/activation.h -o /usr/local/include/activation.h
 ```
 
