@@ -6,6 +6,9 @@
  * suffix l. All of them are static inline: they are small and called often, so the compiler
  * can place their code where they are called.
  *
+ * A function that takes one number gives NaN for NaN. An infinity is allowed, and gives what
+ * the function comes closer and closer to on that side.
+ *
  * @see https://www.deeplearningbook.org
  *   Goodfellow, I., Bengio, Y. and Courville, A. (2016). Deep Learning. MIT Press.
  * @see https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf
@@ -41,7 +44,14 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs t
  *    sigmoid(x) = 1 / (1 + exp(-x))
  *
  * 2. Derivative Definition:
- *    sigmoid'(x) = sigmoid(x) * (1 - sigmoid(x))
+ *    sigmoid'(x) = sigmoid(x) * (1 - sigmoid(x)) = exp(-|x|) / (1 + exp(-|x|))^2
+ *
+ * The derivative is calculated in its second form. The first one loses its digits for a
+ * large x, where 1 - sigmoid(x) is the difference of two nearly equal numbers. The second
+ * one may take |x|, because the derivative is the same on both sides of 0.
+ *
+ * A result is rounded to exactly 1 above about x = 37 for a double, 17 for a float and 45
+ * for a long double. It is 0 below about -709, -88 and -11356, where exp(-x) overflows.
  *
  * @see https://www.deeplearningbook.org/contents/prob.html
  *   Deep Learning, section 3.10: equation 3.30, and 3.34 for the derivative.
@@ -70,8 +80,10 @@ static inline double isigmoid(double x) {
  *   The derivative value of the sigmoid function for the given double.
  */
 static inline double isigmoid_derivative(double x) {
-  double sigmoid = isigmoid(x);
-  return sigmoid * (1 - sigmoid);
+  double size = fabs(x);
+  double exponential = exp(-size);
+  double denominator = 1 + exponential;
+  return exponential / (denominator * denominator);
 }
 
 /**
@@ -97,8 +109,10 @@ static inline float isigmoidf(float x) {
  *   The derivative value of the sigmoid function for the given float.
  */
 static inline float isigmoidf_derivative(float x) {
-  float sigmoidf = isigmoidf(x);
-  return sigmoidf * (1 - sigmoidf);
+  float size = fabsf(x);
+  float exponential = expf(-size);
+  float denominator = 1 + exponential;
+  return exponential / (denominator * denominator);
 }
 
 /**
@@ -124,8 +138,10 @@ static inline long double isigmoidl(long double x) {
  *   The derivative value of the sigmoid function for the given long double.
  */
 static inline long double isigmoidl_derivative(long double x) {
-  long double sigmoidl = isigmoidl(x);
-  return sigmoidl * (1 - sigmoidl);
+  long double size = fabsl(x);
+  long double exponential = expl(-size);
+  long double denominator = 1 + exponential;
+  return exponential / (denominator * denominator);
 }
 
 /**
@@ -134,43 +150,20 @@ static inline long double isigmoidl_derivative(long double x) {
  * tanh(x) is a nonlinear activation function, with its center at 0 and
  * its value ranging between -1 and 1.
  *
- * tanh(x) can be expressed in numerous ways depending on the need, it can be
- * defined using the exponential function in several slightly different but
- * equivalent forms. Here are three common representations:
- *
- * 1. Basic Exponential Definition:
+ * 1. Definition:
  *    tanh(x) = (exp(x) - exp(-x)) / (exp(x) + exp(-x))
  *
- * 2. Symmetric Form Definition:
- *    tanh(x) = (1 - exp(-2*x)) / (1 + exp(-2*x))
+ * 2. Derivative Definition:
+ *    tanh'(x) = 1 - tanh(x)^2 = 4 * sigmoid'(2 * x)
  *
- * 3. Alternate Symmetric Form:
- *    tanh(x) = (exp(2*x) - 1) / (exp(2*x) + 1)
- *
- * The form #2 is the stable one for non-negative x, because exp(-2*x) stays
- * within (0, 1] and never overflows. The form #3 is the stable one for
- * negative x, because exp(2*x) stays within (0, 1) and never overflows. The
- * functions below pick the form by the sign of x for this reason: the form
- * #3 alone overflows its exponential and returns NaN for large positive x,
- * above about 355 for a double and above about 44 for a float.
- *
- * These three forms showcase the flexibility in representing the hyperbolic
- * tangent function using exponential functions, each of these expressions
- * provides the same hyperbolic tangent function, each being particularly
- * useful under different computational circumstances.
- *
- * The derivative of the hyperbolic tangent (tanh) function can be expressed in
- * multiple equivalent forms, each tailored to different contexts or
- * computational requirements. Below is the standard and most commonly used
- * expression for the derivative of tanh(x):
- *
- * 1. Standard Derivative Definition:
- *    tanh'(x) = 1 - tanh(x)^2
+ * The value is the one of tanh() in math.h, which keeps its digits near 0 too. The
+ * derivative is calculated in its second form, because 1 - tanh(x)^2 loses its digits
+ * where tanh(x) is nearly 1 or -1.
  *
  * @see https://www.deeplearningbook.org/contents/mlp.html
  *   Deep Learning, section 6.3.2: tanh as an activation function, equation 6.39.
  * @see https://dlmf.nist.gov/4.28
- *   NIST Digital Library of Mathematical Functions, section 4.28: form #1, by the
+ *   NIST Digital Library of Mathematical Functions, section 4.28: the definition, by the
  *   equations 4.28.1, 4.28.2 and 4.28.4.
  */
 
@@ -184,16 +177,7 @@ static inline long double isigmoidl_derivative(long double x) {
  *   The tanh value.
  */
 static inline double itanh(double x) {
-  if (x >= 0) {
-    double exponential = exp(-2 * x);
-    double numerator = 1 - exponential;
-    double denominator = 1 + exponential;
-    return numerator / denominator;
-  }
-  double exponential = exp(2 * x);
-  double numerator = exponential - 1;
-  double denominator = exponential + 1;
-  return numerator / denominator;
+  return tanh(x);
 }
 
 /**
@@ -206,8 +190,7 @@ static inline double itanh(double x) {
  *   The derivative value of the tanh function for the given double.
  */
 static inline double itanh_derivative(double x) {
-  double tanh_value = itanh(x);
-  return 1 - tanh_value * tanh_value;
+  return 4 * isigmoid_derivative(2 * x);
 }
 
 /**
@@ -220,16 +203,7 @@ static inline double itanh_derivative(double x) {
  *   The tanh value.
  */
 static inline float itanhf(float x) {
-  if (x >= 0) {
-    float exponential = expf(-2 * x);
-    float numerator = 1 - exponential;
-    float denominator = 1 + exponential;
-    return numerator / denominator;
-  }
-  float exponential = expf(2 * x);
-  float numerator = exponential - 1;
-  float denominator = exponential + 1;
-  return numerator / denominator;
+  return tanhf(x);
 }
 
 /**
@@ -242,8 +216,7 @@ static inline float itanhf(float x) {
  *   The derivative value of the tanh function for the given float.
  */
 static inline float itanhf_derivative(float x) {
-  float tanh_value = itanhf(x);
-  return 1 - tanh_value * tanh_value;
+  return 4 * isigmoidf_derivative(2 * x);
 }
 
 /**
@@ -256,16 +229,7 @@ static inline float itanhf_derivative(float x) {
  *   The tanh value.
  */
 static inline long double itanhl(long double x) {
-  if (x >= 0) {
-    long double exponential = expl(-2 * x);
-    long double numerator = 1 - exponential;
-    long double denominator = 1 + exponential;
-    return numerator / denominator;
-  }
-  long double exponential = expl(2 * x);
-  long double numerator = exponential - 1;
-  long double denominator = exponential + 1;
-  return numerator / denominator;
+  return tanhl(x);
 }
 
 /**
@@ -278,8 +242,7 @@ static inline long double itanhl(long double x) {
  *   The derivative value of the tanh function for the given long double.
  */
 static inline long double itanhl_derivative(long double x) {
-  long double tanh_value = itanhl(x);
-  return 1 - tanh_value * tanh_value;
+  return 4 * isigmoidl_derivative(2 * x);
 }
 
 /**
@@ -293,8 +256,9 @@ static inline long double itanhl_derivative(long double x) {
  * The function exponentiates each input value, making larger inputs
  * disproportionately larger, and then normalizes these values by dividing by
  * the sum of all exponentiated values. This process ensures that the output
- * values are in the range (0, 1) and sum up to 1, making them directly
- * interpretable as probabilities.
+ * values are in the range from 0 to 1 and sum up to 1, making them directly
+ * interpretable as probabilities. A score that is far below the largest one gets
+ * exactly 0.
  *
  * Softmax is commonly used in classification tasks in machine learning,
  * particularly when the model needs to determine the likelihood of multiple
@@ -305,6 +269,29 @@ static inline long double itanhl_derivative(long double x) {
  */
 
 /**
+ * Tell whether one array begins inside the other one, but not at the same place; a step of
+ * isoftmax(). Each result would then be written over a score that is still needed.
+ *
+ * @param const double *x
+ *   The scores.
+ * @param const double *output
+ *   The place for the results.
+ * @param int len
+ *   How many there are of each.
+ *
+ * @return int
+ *   1 when it does, otherwise 0.
+ */
+static inline int activation_arrays_are_shifted(const double *x, const double *output, int len) {
+  for (int i = 1; i < len; i++) {
+    if (&x[i] == output || &output[i] == x) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/**
  * Give the largest of some scores; a step of isoftmax().
  *
  * @param const double *x
@@ -313,12 +300,13 @@ static inline long double itanhl_derivative(long double x) {
  *   How many there are, at least 1.
  *
  * @return double
- *   The largest one.
+ *   The largest one; NaN when one of them is NaN.
  */
 static inline double activation_largest_score(const double *x, int len) {
   double largest = x[0];
   for (int i = 1; i < len; i++) {
-    if (x[i] > largest) {
+    // No score is above NaN, so NaN stays once it is there.
+    if (x[i] > largest || isnan(x[i])) {
       largest = x[i];
     }
   }
@@ -371,28 +359,61 @@ static inline void activation_divide_by_sum(double *output, int len, double sum)
 /**
  * Compute the softmax function for a vector of double values.
  *
- * The function reads the input vector but never writes it, so a read-only
- * input can be passed. It refuses a NULL input, a NULL output or a length
- * below 1, and writes nothing when it refuses.
+ * A score may be -infinity: its probability is 0. The output may be the input itself.
+ *
+ * The function refuses a missing array, a length below 1, a score that is NaN or +infinity,
+ * scores that are all -infinity, and two arrays that share only a part of their values. It
+ * writes nothing then.
  *
  * @param const double *x
- *   The pointer to a vector with double values.
+ *   The pointer to a vector with double values: the scores.
  * @param double *output
  *   The pointer to the vector where the output result will be stored.
  * @param int len
  *   The vector length.
  *
  * @return double*
- *   The output result vector; otherwise NULL.
+ *   The output result vector; NULL when the call is refused.
  */
 static inline double *isoftmax(const double *x, double *output, int len) {
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
+  if (activation_arrays_are_shifted(x, output, len)) {
+    return NULL;
+  }
   double largest = activation_largest_score(x, len);
+  // Only a finite number less itself is 0: for the others, the difference is NaN.
+  int is_finite = largest - largest == 0;
+  if (is_finite == 0) {
+    return NULL;
+  }
   double sum = activation_write_exponentials(x, largest, output, len);
   activation_divide_by_sum(output, len, sum);
   return output;
+}
+
+/**
+ * Tell whether one array begins inside the other one, but not at the same place; a step of
+ * isoftmaxf(). Each result would then be written over a score that is still needed.
+ *
+ * @param const float *x
+ *   The scores.
+ * @param const float *output
+ *   The place for the results.
+ * @param int len
+ *   How many there are of each.
+ *
+ * @return int
+ *   1 when it does, otherwise 0.
+ */
+static inline int activation_arrays_are_shiftedf(const float *x, const float *output, int len) {
+  for (int i = 1; i < len; i++) {
+    if (&x[i] == output || &output[i] == x) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 /**
@@ -404,12 +425,13 @@ static inline double *isoftmax(const double *x, double *output, int len) {
  *   How many there are, at least 1.
  *
  * @return float
- *   The largest one.
+ *   The largest one; NaN when one of them is NaN.
  */
 static inline float activation_largest_scoref(const float *x, int len) {
   float largest = x[0];
   for (int i = 1; i < len; i++) {
-    if (x[i] > largest) {
+    // No score is above NaN, so NaN stays once it is there.
+    if (x[i] > largest || isnan(x[i])) {
       largest = x[i];
     }
   }
@@ -431,14 +453,14 @@ static inline float activation_largest_scoref(const float *x, int len) {
  * @param int len
  *   How many there are.
  *
- * @return float
- *   The sum of the exponentials.
+ * @return double
+ *   The sum of the exponentials. A float would lose too much of it for a million scores.
  */
-static inline float activation_write_exponentialsf(const float *x, float largest, float *output, int len) {
-  float sum = 0.0f;
+static inline double activation_write_exponentialsf(const float *x, float largest, float *output, int len) {
+  double sum = 0.0;
   for (int i = 0; i < len; i++) {
     output[i] = expf(x[i] - largest);
-    sum += output[i];
+    sum += (double)output[i];
   }
   return sum;
 }
@@ -450,40 +472,74 @@ static inline float activation_write_exponentialsf(const float *x, float largest
  *   The values.
  * @param int len
  *   How many there are.
- * @param float sum
+ * @param double sum
  *   Their sum.
  */
-static inline void activation_divide_by_sumf(float *output, int len, float sum) {
+static inline void activation_divide_by_sumf(float *output, int len, double sum) {
   for (int i = 0; i < len; i++) {
-    output[i] /= sum;
+    double share = (double)output[i] / sum;
+    output[i] = (float)share;
   }
 }
 
 /**
  * Compute the softmax function for a vector of float values.
  *
- * The function reads the input vector but never writes it, so a read-only
- * input can be passed. It refuses a NULL input, a NULL output or a length
- * below 1, and writes nothing when it refuses.
+ * A score may be -infinity: its probability is 0. The output may be the input itself.
+ *
+ * The function refuses a missing array, a length below 1, a score that is NaN or +infinity,
+ * scores that are all -infinity, and two arrays that share only a part of their values. It
+ * writes nothing then.
  *
  * @param const float *x
- *   The pointer to a vector with float values.
+ *   The pointer to a vector with float values: the scores.
  * @param float *output
  *   The pointer to the vector where the output result will be stored.
  * @param int len
  *   The vector length.
  *
  * @return float*
- *   The output result vector; otherwise NULL.
+ *   The output result vector; NULL when the call is refused.
  */
 static inline float *isoftmaxf(const float *x, float *output, int len) {
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
+  if (activation_arrays_are_shiftedf(x, output, len)) {
+    return NULL;
+  }
   float largest = activation_largest_scoref(x, len);
-  float sum = activation_write_exponentialsf(x, largest, output, len);
+  // Only a finite number less itself is 0: for the others, the difference is NaN.
+  int is_finite = largest - largest == 0;
+  if (is_finite == 0) {
+    return NULL;
+  }
+  double sum = activation_write_exponentialsf(x, largest, output, len);
   activation_divide_by_sumf(output, len, sum);
   return output;
+}
+
+/**
+ * Tell whether one array begins inside the other one, but not at the same place; a step of
+ * isoftmaxl(). Each result would then be written over a score that is still needed.
+ *
+ * @param const long double *x
+ *   The scores.
+ * @param const long double *output
+ *   The place for the results.
+ * @param int len
+ *   How many there are of each.
+ *
+ * @return int
+ *   1 when it does, otherwise 0.
+ */
+static inline int activation_arrays_are_shiftedl(const long double *x, const long double *output, int len) {
+  for (int i = 1; i < len; i++) {
+    if (&x[i] == output || &output[i] == x) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 /**
@@ -495,12 +551,13 @@ static inline float *isoftmaxf(const float *x, float *output, int len) {
  *   How many there are, at least 1.
  *
  * @return long double
- *   The largest one.
+ *   The largest one; NaN when one of them is NaN.
  */
 static inline long double activation_largest_scorel(const long double *x, int len) {
   long double largest = x[0];
   for (int i = 1; i < len; i++) {
-    if (x[i] > largest) {
+    // No score is above NaN, so NaN stays once it is there.
+    if (x[i] > largest || isnan(x[i])) {
       largest = x[i];
     }
   }
@@ -553,25 +610,35 @@ static inline void activation_divide_by_suml(long double *output, int len, long 
 /**
  * Compute the softmax function for a vector of long double values.
  *
- * The function reads the input vector but never writes it, so a read-only
- * input can be passed. It refuses a NULL input, a NULL output or a length
- * below 1, and writes nothing when it refuses.
+ * A score may be -infinity: its probability is 0. The output may be the input itself.
+ *
+ * The function refuses a missing array, a length below 1, a score that is NaN or +infinity,
+ * scores that are all -infinity, and two arrays that share only a part of their values. It
+ * writes nothing then.
  *
  * @param const long double *x
- *   The pointer to a vector with long double values.
+ *   The pointer to a vector with long double values: the scores.
  * @param long double *output
  *   The pointer to the vector where the output result will be stored.
  * @param int len
  *   The vector length.
  *
  * @return long double*
- *   The output result vector; otherwise NULL.
+ *   The output result vector; NULL when the call is refused.
  */
 static inline long double *isoftmaxl(const long double *x, long double *output, int len) {
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
+  if (activation_arrays_are_shiftedl(x, output, len)) {
+    return NULL;
+  }
   long double largest = activation_largest_scorel(x, len);
+  // Only a finite number less itself is 0: for the others, the difference is NaN.
+  int is_finite = largest - largest == 0;
+  if (is_finite == 0) {
+    return NULL;
+  }
   long double sum = activation_write_exponentialsl(x, largest, output, len);
   activation_divide_by_suml(output, len, sum);
   return output;
@@ -605,7 +672,8 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
  *   The ReLU value.
  */
 static inline double irelu(double x) {
-  return (x > 0) ? x : 0;
+  // NaN isn't below 0, so it is given back.
+  return (x <= 0) ? 0 : x;
 }
 
 /**
@@ -618,7 +686,8 @@ static inline double irelu(double x) {
  *   The ReLU value.
  */
 static inline float ireluf(float x) {
-  return (x > 0) ? x : 0;
+  // NaN isn't below 0, so it is given back.
+  return (x <= 0) ? 0 : x;
 }
 
 /**
@@ -631,7 +700,8 @@ static inline float ireluf(float x) {
  *   The ReLU value.
  */
 static inline long double irelul(long double x) {
-  return (x > 0) ? x : 0;
+  // NaN isn't below 0, so it is given back.
+  return (x <= 0) ? 0 : x;
 }
 
 /**
@@ -706,12 +776,10 @@ static inline long double identityl(long double x) {
  *    phi(x) = exp(-x^2 / 2) / sqrt(2 * pi)
  *
  * Phi is evaluated with erfc rather than as 0.5 * (1 + erf(x / sqrt(2))): in
- * the left tail erf rounds to -1 and the sum cancels to 0, losing every digit
- * (below about x = -8 in double, where GELU is still nonzero but tiny), while
- * erfc has no cancellation and keeps every digit in both tails. Neither form
- * overflows: erfc stays within [0, 2] for every input, and exp(-x^2 / 2)
- * underflows harmlessly to 0 for a large |x|, so no sign-based form selection
- * is needed.
+ * the left tail erf rounds to -1 and the sum cancels to 0 (below about x = -8 in
+ * double, where GELU is still nonzero but tiny). With erfc, about 12 digits are left
+ * at x = -37 for a double, and 4 at x = -13 for a float: that far out, the rounding
+ * of x / sqrt(2) is all that costs digits.
  *
  * This is the exact form. The approximations of the same paper, with tanh and with the
  * sigmoid, give slightly other numbers.
@@ -739,6 +807,21 @@ static inline double activation_normal_density(double x) {
 }
 
 /**
+ * Multiply x by a probability or by a density; a part of igelu_with_derivative().
+ *
+ * @param double x
+ *   The double value, which may be infinite.
+ * @param double factor
+ *   The probability or the density at x.
+ *
+ * @return double
+ *   The product. It is 0 where the factor is 0, although infinity times 0 is NaN.
+ */
+static inline double activation_weigh(double x, double factor) {
+  return (factor == 0) ? 0 : x * factor;
+}
+
+/**
  * Calculate the GELU(x) value for a double, and its derivative there.
  *
  * Both need the same erfc(), which takes most of the time, and this function calls it once.
@@ -759,11 +842,11 @@ static inline double igelu_with_derivative(double x, double *derivative) {
   double doubled_cdf = erfc(scaled_x);
   if (derivative != NULL) {
     double normal_cdf = 0.5 * doubled_cdf;
-    double x_times_density = x * activation_normal_density(x);
-    *derivative = normal_cdf + x_times_density;
+    double normal_density = activation_normal_density(x);
+    *derivative = normal_cdf + activation_weigh(x, normal_density);
   }
   double half_x = 0.5 * x;
-  return half_x * doubled_cdf;
+  return activation_weigh(half_x, doubled_cdf);
 }
 
 /**
@@ -813,6 +896,21 @@ static inline float activation_normal_densityf(float x) {
 }
 
 /**
+ * Multiply x by a probability or by a density; a part of igeluf_with_derivative().
+ *
+ * @param float x
+ *   The float value, which may be infinite.
+ * @param float factor
+ *   The probability or the density at x.
+ *
+ * @return float
+ *   The product. It is 0 where the factor is 0, although infinity times 0 is NaN.
+ */
+static inline float activation_weighf(float x, float factor) {
+  return (factor == 0) ? 0 : x * factor;
+}
+
+/**
  * Calculate the GELU(x) value for a float, and its derivative there.
  *
  * Both need the same erfc(), which takes most of the time, and this function calls it once.
@@ -833,11 +931,11 @@ static inline float igeluf_with_derivative(float x, float *derivative) {
   float doubled_cdf = erfcf(scaled_x);
   if (derivative != NULL) {
     float normal_cdf = 0.5f * doubled_cdf;
-    float x_times_density = x * activation_normal_densityf(x);
-    *derivative = normal_cdf + x_times_density;
+    float normal_density = activation_normal_densityf(x);
+    *derivative = normal_cdf + activation_weighf(x, normal_density);
   }
   float half_x = 0.5f * x;
-  return half_x * doubled_cdf;
+  return activation_weighf(half_x, doubled_cdf);
 }
 
 /**
@@ -887,6 +985,21 @@ static inline long double activation_normal_densityl(long double x) {
 }
 
 /**
+ * Multiply x by a probability or by a density; a part of igelul_with_derivative().
+ *
+ * @param long double x
+ *   The long double value, which may be infinite.
+ * @param long double factor
+ *   The probability or the density at x.
+ *
+ * @return long double
+ *   The product. It is 0 where the factor is 0, although infinity times 0 is NaN.
+ */
+static inline long double activation_weighl(long double x, long double factor) {
+  return (factor == 0) ? 0 : x * factor;
+}
+
+/**
  * Calculate the GELU(x) value for a long double, and its derivative there.
  *
  * Both need the same erfc(), which takes most of the time, and this function calls it once.
@@ -907,11 +1020,11 @@ static inline long double igelul_with_derivative(long double x, long double *der
   long double doubled_cdf = erfcl(scaled_x);
   if (derivative != NULL) {
     long double normal_cdf = 0.5L * doubled_cdf;
-    long double x_times_density = x * activation_normal_densityl(x);
-    *derivative = normal_cdf + x_times_density;
+    long double normal_density = activation_normal_densityl(x);
+    *derivative = normal_cdf + activation_weighl(x, normal_density);
   }
   long double half_x = 0.5L * x;
-  return half_x * doubled_cdf;
+  return activation_weighl(half_x, doubled_cdf);
 }
 
 /**
