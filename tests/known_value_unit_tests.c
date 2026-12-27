@@ -2,8 +2,8 @@
  * @file known_value_unit_tests.c
  * @brief The tests of the functions that take one number.
  *
- * The expected values were calculated with 113 bits, by libquadmath of gcc, from the
- * definitions in the header. They have 25 digits, which is more than a long double keeps.
+ * The expected values were calculated from the definitions in the header with 1,300 digits. They
+ * have 40, which is more than any long double keeps.
  */
 
 #include <float.h>
@@ -101,13 +101,13 @@ struct known_function {
  */
 static const struct known_value sigmoid_values[] = {
   {0.0L, 0.5L, 0},
-  {1.0L, 0.7310585786300048792511592L, 8},
-  {-1.0L, 0.2689414213699951207488408L, 8},
-  {10.0L, 0.9999546021312975656054952L, 8},
-  {-10.0L, 4.539786870243439450477623e-05L, 8},
-  {-80.0L, 1.804851387845415172312128e-35L, 8},
-  {-88.0L, 6.054601895401185884531861e-39L, 8},
-  {-709.0L, 1.216780750623423065516435e-308L, 8},
+  {1.0L, 0.7310585786300048792511592418218362743651L, 8},
+  {-1.0L, 0.2689414213699951207488407581781637256349L, 8},
+  {10.0L, 0.9999546021312975656054952237672365105449L, 8},
+  {-10.0L, 4.539786870243439450477623276348945509369e-05L, 8},
+  {-80.0L, 1.804851387845415172312128357350027388596e-35L, 8},
+  {-88.0L, 6.054601895401185884531860533810599287732e-39L, 8},
+  {-709.0L, 1.216780750623423065516434670348719978488e-308L, 8},
   {400.0L, 1.0L, 0},
   {INFINITY, 1.0L, 0},
   {-INFINITY, 0.0L, 0},
@@ -120,16 +120,16 @@ static const struct known_value sigmoid_values[] = {
  */
 static const struct known_value sigmoid_derivative_values[] = {
   {0.0L, 0.25L, 0},
-  {1.0L, 0.1966119332414818525374247L, 8},
-  {-1.0L, 0.1966119332414818525374247L, 8},
-  {2.0L, 0.1049935854035065173486242L, 8},
-  {-2.0L, 0.1049935854035065173486242L, 8},
-  {10.0L, 4.539580773595167103244204e-05L, 8},
-  {17.0L, 4.139937376003501637669746e-08L, 8},
-  {30.0L, 9.357622968838423302763293e-14L, 8},
-  {-30.0L, 9.357622968838423302763293e-14L, 8},
-  {40.0L, 4.248354255291588959232207e-18L, 8},
-  {80.0L, 1.804851387845415172312128e-35L, 8},
+  {1.0L, 0.1966119332414818525374247335859090256223L, 8},
+  {-1.0L, 0.1966119332414818525374247335859090256223L, 8},
+  {2.0L, 0.1049935854035065173486241847604253612293L, 8},
+  {-2.0L, 0.1049935854035065173486241847604253612293L, 8},
+  {10.0L, 4.539580773595167103244204317133709514410e-05L, 8},
+  {17.0L, 4.139937376003501637669746319739749698298e-08L, 8},
+  {30.0L, 9.357622968838423302763293165131387718083e-14L, 8},
+  {-30.0L, 9.357622968838423302763293165131387718083e-14L, 8},
+  {40.0L, 4.248354255291588959232207025950354801666e-18L, 8},
+  {80.0L, 1.804851387845415172312128357350027356021e-35L, 8},
   {INFINITY, 0.0L, 0},
   {-INFINITY, 0.0L, 0},
   {NAN, NAN, 0},
@@ -140,17 +140,17 @@ static const struct known_value sigmoid_derivative_values[] = {
  */
 static const struct known_value tanh_values[] = {
   {0.0L, 0.0L, 0},
-  {0x1p-30L, 9.313225746154785153557355e-10L, 8},
-  {-0x1p-30L, -9.313225746154785153557355e-10L, 8},
-  {0x1p-10L, 0.0009765621895592602185840753L, 8},
-  {0.25L, 0.2449186624037091292778011L, 8},
-  {-0.25L, -0.2449186624037091292778011L, 8},
-  {1.0L, 0.7615941559557648881194583L, 8},
-  {-1.0L, -0.7615941559557648881194583L, 8},
-  {5.0L, 0.9999092042625951312109904L, 8},
-  {-5.0L, -0.9999092042625951312109904L, 8},
-  {20.0L, 0.9999999999999999915032915L, 8},
-  {-20.0L, -0.9999999999999999915032915L, 8},
+  {0x1p-30L, 9.313225746154785153557354776845613038462e-10L, 8},
+  {-0x1p-30L, -9.313225746154785153557354776845613038462e-10L, 8},
+  {0x1p-10L, 0.0009765621895592602185840752701467717628470L, 8},
+  {0.25L, 0.2449186624037091292778011314910169575066L, 8},
+  {-0.25L, -0.2449186624037091292778011314910169575066L, 8},
+  {1.0L, 0.7615941559557648881194582826047935904128L, 8},
+  {-1.0L, -0.7615941559557648881194582826047935904128L, 8},
+  {5.0L, 0.9999092042625951312109904475344730210898L, 8},
+  {-5.0L, -0.9999092042625951312109904475344730210898L, 8},
+  {20.0L, 0.9999999999999999915032914894168220454386L, 8},
+  {-20.0L, -0.9999999999999999915032914894168220454386L, 8},
   {400.0L, 1.0L, 0},
   {-400.0L, -1.0L, 0},
   {7000.0L, 1.0L, 0},
@@ -166,17 +166,17 @@ static const struct known_value tanh_values[] = {
  */
 static const struct known_value tanh_derivative_values[] = {
   {0.0L, 1.0L, 0},
-  {1.0L, 0.4199743416140260693944967L, 8},
-  {-1.0L, 0.4199743416140260693944967L, 8},
-  {2.0L, 0.07065082485316446568624766L, 8},
-  {-2.0L, 0.07065082485316446568624766L, 8},
-  {5.0L, 0.0001815832309438066841297682L, 8},
-  {-5.0L, 0.0001815832309438066841297682L, 8},
-  {8.0L, 4.501405975637291672681217e-07L, 8},
-  {16.0L, 5.065666219637541984377118e-14L, 8},
-  {-16.0L, 5.065666219637541984377118e-14L, 8},
-  {20.0L, 1.699341702116635583692883e-17L, 8},
-  {300.0L, 1.060158621201724326535472e-260L, 8},
+  {1.0L, 0.4199743416140260693944967390417014449172L, 8},
+  {-1.0L, 0.4199743416140260693944967390417014449172L, 8},
+  {2.0L, 0.07065082485316446568624765586105479231213L, 8},
+  {-2.0L, 0.07065082485316446568624765586105479231213L, 8},
+  {5.0L, 0.0001815832309438066841297681726853483805764L, 8},
+  {-5.0L, 0.0001815832309438066841297681726853483805764L, 8},
+  {8.0L, 4.501405975637291672681217254306433509414e-07L, 8},
+  {16.0L, 5.065666219637541984377117773795111661173e-14L, 8},
+  {-16.0L, 5.065666219637541984377117773795111661173e-14L, 8},
+  {20.0L, 1.699341702116635583692882810380141920667e-17L, 8},
+  {300.0L, 1.060158621201724326535471778907833080612e-260L, 8},
   {7000.0L, 0.0L, 0},
   {INFINITY, 0.0L, 0},
   {-INFINITY, 0.0L, 0},
@@ -224,14 +224,14 @@ static const struct known_value identity_values[] = {
  */
 static const struct known_value gelu_values[] = {
   {0.0L, 0.0L, 0},
-  {1.0L, 0.8413447460685429485852325L, 8},
-  {-1.0L, -0.1586552539314570514147675L, 8},
-  {2.0L, 1.954499736103641585599435L, 8},
-  {-2.0L, -0.04550026389635841440056527L, 8},
-  {-5.0L, -1.433257859395969558368762e-06L, 25},
-  {-10.0L, -7.619853024160526065973343e-23L, 100},
-  {-13.0L, -7.952313719414843586957773e-38L, 169},
-  {-37.0L, -2.118461352334093424392781e-298L, 1369},
+  {1.0L, 0.8413447460685429485852325456320379224779L, 8},
+  {-1.0L, -0.1586552539314570514147674543679620775221L, 8},
+  {2.0L, 1.954499736103641585599434725666933125056L, 8},
+  {-2.0L, -0.04550026389635841440056527433306687494355L, 8},
+  {-5.0L, -1.433257859395969558368761664373226769272e-06L, 25},
+  {-10.0L, -7.619853024160526065973343251599308363504e-23L, 100},
+  {-13.0L, -7.952313719414843586957772704307292488647e-38L, 169},
+  {-37.0L, -2.118461352334093424392781242861084612880e-298L, 1369},
   {400.0L, 400.0L, 0},
   {-400.0L, 0.0L, 0},
   {INFINITY, INFINITY, 0},
@@ -244,14 +244,14 @@ static const struct known_value gelu_values[] = {
  */
 static const struct known_value gelu_derivative_values[] = {
   {0.0L, 0.5L, 0},
-  {1.0L, 1.083315470587686298383063L, 8},
-  {-1.0L, -0.08331547058768629838306274L, 8},
-  {2.0L, 1.085231801078196896700846L, 8},
-  {-2.0L, -0.08523180107819689670084576L, 8},
-  {-5.0L, -7.146946001792294627867446e-06L, 8},
-  {-10.0L, -7.6184000964648140856793e-22L, 8},
-  {-13.0L, -1.033730444011335615024141e-36L, 8},
-  {-37.0L, -7.838298669418516242529885e-297L, 8},
+  {1.0L, 1.083315470587686298383062738567598577307L, 8},
+  {-1.0L, -0.08331547058768629838306273856759857730658L, 8},
+  {2.0L, 1.085231801078196896700845763654893726008L, 8},
+  {-2.0L, -0.08523180107819689670084576365489372600785L, 8},
+  {-5.0L, -7.146946001792294627867445835157415481243e-06L, 8},
+  {-10.0L, -7.618400096464814085679300147525884151724e-22L, 8},
+  {-13.0L, -1.033730444011335615024140795445304050700e-36L, 8},
+  {-37.0L, -7.838298669418516242529885072748364479338e-297L, 8},
   {400.0L, 1.0L, 0},
   {-400.0L, 0.0L, 0},
   {INFINITY, 1.0L, 0},
@@ -263,14 +263,14 @@ static const struct known_value gelu_derivative_values[] = {
  * Every function.
  */
 static const struct known_function known_functions[] = {
-  {"isigmoid", isigmoid, isigmoidf, isigmoidl, sigmoid_values, sizeof(sigmoid_values) / sizeof(sigmoid_values[0])},
-  {"isigmoid_derivative", isigmoid_derivative, isigmoidf_derivative, isigmoidl_derivative, sigmoid_derivative_values, sizeof(sigmoid_derivative_values) / sizeof(sigmoid_derivative_values[0])},
-  {"itanh", itanh, itanhf, itanhl, tanh_values, sizeof(tanh_values) / sizeof(tanh_values[0])},
-  {"itanh_derivative", itanh_derivative, itanhf_derivative, itanhl_derivative, tanh_derivative_values, sizeof(tanh_derivative_values) / sizeof(tanh_derivative_values[0])},
-  {"irelu", irelu, ireluf, irelul, relu_values, sizeof(relu_values) / sizeof(relu_values[0])},
-  {"identity", identity, identityf, identityl, identity_values, sizeof(identity_values) / sizeof(identity_values[0])},
-  {"igelu", igelu, igeluf, igelul, gelu_values, sizeof(gelu_values) / sizeof(gelu_values[0])},
-  {"igelu_derivative", igelu_derivative, igeluf_derivative, igelul_derivative, gelu_derivative_values, sizeof(gelu_derivative_values) / sizeof(gelu_derivative_values[0])},
+  {"activation_sigmoid", activation_sigmoid, activation_sigmoidf, activation_sigmoidl, sigmoid_values, sizeof(sigmoid_values) / sizeof(sigmoid_values[0])},
+  {"activation_sigmoid_derivative", activation_sigmoid_derivative, activation_sigmoid_derivativef, activation_sigmoid_derivativel, sigmoid_derivative_values, sizeof(sigmoid_derivative_values) / sizeof(sigmoid_derivative_values[0])},
+  {"activation_tanh", activation_tanh, activation_tanhf, activation_tanhl, tanh_values, sizeof(tanh_values) / sizeof(tanh_values[0])},
+  {"activation_tanh_derivative", activation_tanh_derivative, activation_tanh_derivativef, activation_tanh_derivativel, tanh_derivative_values, sizeof(tanh_derivative_values) / sizeof(tanh_derivative_values[0])},
+  {"activation_relu", activation_relu, activation_reluf, activation_relul, relu_values, sizeof(relu_values) / sizeof(relu_values[0])},
+  {"activation_identity", activation_identity, activation_identityf, activation_identityl, identity_values, sizeof(identity_values) / sizeof(identity_values[0])},
+  {"activation_gelu", activation_gelu, activation_geluf, activation_gelul, gelu_values, sizeof(gelu_values) / sizeof(gelu_values[0])},
+  {"activation_gelu_derivative", activation_gelu_derivative, activation_gelu_derivativef, activation_gelu_derivativel, gelu_derivative_values, sizeof(gelu_derivative_values) / sizeof(gelu_derivative_values[0])},
 };
 
 /**
@@ -366,7 +366,7 @@ static const struct sigmoid_ends known_ends[] = {
  * @return const struct sigmoid_ends*
  *   The inputs; NULL for a long double that isn't known.
  */
-static const struct sigmoid_ends *find_sigmoid_ends(void) {
+static const struct sigmoid_ends* find_sigmoid_ends(void) {
   double epsilon = long_double_epsilon();
   int bit_count = (epsilon == DBL_EPSILON) ? DBL_MANT_DIG : LDBL_MANT_DIG;
   for (size_t i = 0; i < sizeof(known_ends) / sizeof(known_ends[0]); i++) {
@@ -385,12 +385,12 @@ static const struct sigmoid_ends *find_sigmoid_ends(void) {
  *   The number of failures.
  */
 static int check_sigmoid_ends(void) {
-  double below_one = isigmoid(36.0);
-  double one = isigmoid(37.0);
-  double above_zero = isigmoid(-709.0);
-  double zero = isigmoid(-710.0);
-  int failure_count = unit_test_report("isigmoid()", below_one < 1 && one == 1, "is below 1 for 36, and 1 for 37");
-  return failure_count + unit_test_report("isigmoid()", above_zero > 0 && zero == 0, "is above 0 for -709, and 0 for -710");
+  double below_one = activation_sigmoid(36.0);
+  double one = activation_sigmoid(37.0);
+  double above_zero = activation_sigmoid(-709.0);
+  double zero = activation_sigmoid(-710.0);
+  int failure_count = unit_test_report("activation_sigmoid()", below_one < 1 && one == 1, "is below 1 for 36, and 1 for 37");
+  return failure_count + unit_test_report("activation_sigmoid()", above_zero > 0 && zero == 0, "is above 0 for -709, and 0 for -710");
 }
 
 /**
@@ -400,12 +400,12 @@ static int check_sigmoid_ends(void) {
  *   The number of failures.
  */
 static int check_sigmoidf_ends(void) {
-  float below_one = isigmoidf(16.0f);
-  float one = isigmoidf(17.0f);
-  float above_zero = isigmoidf(-88.0f);
-  float zero = isigmoidf(-89.0f);
-  int failure_count = unit_test_report("isigmoidf()", below_one < 1 && one == 1, "is below 1 for 16, and 1 for 17");
-  return failure_count + unit_test_report("isigmoidf()", above_zero > 0 && zero == 0, "is above 0 for -88, and 0 for -89");
+  float below_one = activation_sigmoidf(16.0f);
+  float one = activation_sigmoidf(17.0f);
+  float above_zero = activation_sigmoidf(-88.0f);
+  float zero = activation_sigmoidf(-89.0f);
+  int failure_count = unit_test_report("activation_sigmoidf()", below_one < 1 && one == 1, "is below 1 for 16, and 1 for 17");
+  return failure_count + unit_test_report("activation_sigmoidf()", above_zero > 0 && zero == 0, "is above 0 for -88, and 0 for -89");
 }
 
 /**
@@ -417,17 +417,17 @@ static int check_sigmoidf_ends(void) {
 static int check_sigmoidl_ends(void) {
   const struct sigmoid_ends *ends = find_sigmoid_ends();
   if (ends == NULL) {
-    return unit_test_report("isigmoidl()", 0, "has a long double whose bits this test knows");
+    return unit_test_report("activation_sigmoidl()", 0, "has a long double whose bits this test knows");
   }
-  long double below_one = isigmoidl(ends->last_below_one);
-  long double one = isigmoidl(ends->last_below_one + 1);
-  long double above_zero = isigmoidl(ends->last_above_zero);
-  long double zero = isigmoidl(ends->last_above_zero - 1);
+  long double below_one = activation_sigmoidl(ends->last_below_one);
+  long double one = activation_sigmoidl(ends->last_below_one + 1);
+  long double above_zero = activation_sigmoidl(ends->last_above_zero);
+  long double zero = activation_sigmoidl(ends->last_above_zero - 1);
   char what[NAME_SIZE];
   (void)snprintf(what, sizeof(what), "is below 1 for %d, and 1 for the next number", ends->last_below_one);  // The room is enough for each number.
-  int failure_count = unit_test_report("isigmoidl()", below_one < 1 && one == 1, what);
+  int failure_count = unit_test_report("activation_sigmoidl()", below_one < 1 && one == 1, what);
   (void)snprintf(what, sizeof(what), "is above 0 for %d, and 0 for the number before", ends->last_above_zero);  // The same.
-  return failure_count + unit_test_report("isigmoidl()", above_zero > 0 && zero == 0, what);
+  return failure_count + unit_test_report("activation_sigmoidl()", above_zero > 0 && zero == 0, what);
 }
 
 /**
@@ -437,11 +437,11 @@ static int check_sigmoidl_ends(void) {
  *   The number of failures.
  */
 static int check_gelu_zero(void) {
-  double value = igelu(-400.0);
-  float valuef = igeluf(-400.0f);
-  long double valuel = igelul(-400.0L);
+  double value = activation_gelu(-400.0);
+  float valuef = activation_geluf(-400.0f);
+  long double valuel = activation_gelul(-400.0L);
   int has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
-  return unit_test_report("igelu(), igeluf() and igelul()", has_sign == 0, "give 0 far below 0, and not -0");
+  return unit_test_report("activation_gelu(), activation_geluf() and activation_gelul()", has_sign == 0, "give 0 far below 0, and not -0");
 }
 
 /**
@@ -451,11 +451,11 @@ static int check_gelu_zero(void) {
  *   The number of failures.
  */
 static int check_tanh_zero(void) {
-  double value = itanh(-0.0);
-  float valuef = itanhf(-0.0f);
-  long double valuel = itanhl(-0.0L);
+  double value = activation_tanh(-0.0);
+  float valuef = activation_tanhf(-0.0f);
+  long double valuel = activation_tanhl(-0.0L);
   int has_sign = signbit(value) && signbit(valuef) && signbit(valuel);
-  return unit_test_report("itanh(), itanhf() and itanhl()", has_sign == 1, "give -0 for -0");
+  return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", has_sign != 0, "give -0 for -0");
 }
 
 /** {@inheritdoc} */

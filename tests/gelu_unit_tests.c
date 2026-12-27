@@ -2,7 +2,7 @@
  * @file gelu_unit_tests.c
  * @brief The tests of the functions that give GELU and its derivative in one call.
  *
- * known_value_unit_tests.c compares igelu() and igelu_derivative() with values that are
+ * known_value_unit_tests.c compares activation_gelu() and activation_gelu_derivative() with values that are
  * known. So it is enough here that the one call gives the same as these two.
  */
 
@@ -76,7 +76,7 @@ struct gelu_results {
  * @return struct gelu_results
  *   What they give.
  */
-typedef struct gelu_results (*gelu_runner)(long double x);
+typedef struct gelu_results (*gelu_function)(long double x);
 
 /**
  * Call the functions for double.
@@ -91,11 +91,11 @@ static struct gelu_results run_gelu(long double x) {
   double input = (double)x;
   double derivative = (double)UNTOUCHED;
   struct gelu_results results;
-  results.value = igelu_with_derivative(input, &derivative);
+  results.value = activation_gelu_with_derivative(input, &derivative);
   results.derivative = derivative;
-  results.value_alone = igelu_with_derivative(input, NULL);
-  results.expected_value = igelu(input);
-  results.expected_derivative = igelu_derivative(input);
+  results.value_alone = activation_gelu_with_derivative(input, NULL);
+  results.expected_value = activation_gelu(input);
+  results.expected_derivative = activation_gelu_derivative(input);
   return results;
 }
 
@@ -112,11 +112,11 @@ static struct gelu_results run_geluf(long double x) {
   float input = (float)x;
   float derivative = (float)UNTOUCHED;
   struct gelu_results results;
-  results.value = igeluf_with_derivative(input, &derivative);
+  results.value = activation_gelu_with_derivativef(input, &derivative);
   results.derivative = derivative;
-  results.value_alone = igeluf_with_derivative(input, NULL);
-  results.expected_value = igeluf(input);
-  results.expected_derivative = igeluf_derivative(input);
+  results.value_alone = activation_gelu_with_derivativef(input, NULL);
+  results.expected_value = activation_geluf(input);
+  results.expected_derivative = activation_gelu_derivativef(input);
   return results;
 }
 
@@ -132,18 +132,18 @@ static struct gelu_results run_geluf(long double x) {
 static struct gelu_results run_gelul(long double x) {
   long double derivative = UNTOUCHED;
   struct gelu_results results;
-  results.value = igelul_with_derivative(x, &derivative);
+  results.value = activation_gelu_with_derivativel(x, &derivative);
   results.derivative = derivative;
-  results.value_alone = igelul_with_derivative(x, NULL);
-  results.expected_value = igelul(x);
-  results.expected_derivative = igelul_derivative(x);
+  results.value_alone = activation_gelu_with_derivativel(x, NULL);
+  results.expected_value = activation_gelul(x);
+  results.expected_derivative = activation_gelu_derivativel(x);
   return results;
 }
 
 /**
  * Tell whether the one call gives the same as the two others, for one input.
  *
- * @param gelu_runner run
+ * @param gelu_function run
  *   What calls the functions.
  * @param long double x
  *   The input.
@@ -151,12 +151,12 @@ static struct gelu_results run_gelul(long double x) {
  * @return int
  *   1 when all numbers are the same, bit for bit; otherwise 0.
  */
-static int gives_same_results(gelu_runner run, long double x) {
+static int has_same_results(gelu_function run, long double x) {
   struct gelu_results results = run(x);
   int is_same_value = unit_test_is_same_numberl(results.value, results.expected_value);
   int is_same_value_alone = unit_test_is_same_numberl(results.value_alone, results.expected_value);
   int is_same_derivative = unit_test_is_same_numberl(results.derivative, results.expected_derivative);
-  return is_same_value && is_same_value_alone && is_same_derivative;
+  return is_same_value != 0 && is_same_value_alone != 0 && is_same_derivative != 0;
 }
 
 /**
@@ -164,30 +164,30 @@ static int gives_same_results(gelu_runner run, long double x) {
  *
  * @param const char *name
  *   The name of the function.
- * @param gelu_runner run
+ * @param gelu_function run
  *   What calls the functions.
  *
  * @return int
  *   The number of failures.
  */
-static int check_same_results(const char *name, gelu_runner run) {
+static int check_same_results(const char *name, gelu_function run) {
   int same_count = 0;
   for (int i = -GRID_STEPS; i <= GRID_STEPS; i++) {
     long double x = (long double)i / GRID_STEPS_PER_UNIT;
-    same_count += gives_same_results(run, x);
+    same_count += has_same_results(run, x);
   }
   int failure_count = unit_test_report(name, same_count == 2 * GRID_STEPS + 1, "gives the value and the derivative of the two other functions");
-  int is_same_at_ends = gives_same_results(run, INFINITY) && gives_same_results(run, -INFINITY);
+  int is_same_at_ends = has_same_results(run, INFINITY) && has_same_results(run, -INFINITY);
   failure_count += unit_test_report(name, is_same_at_ends, "gives the same as they do for the infinities");
-  int is_same_for_nan = gives_same_results(run, NAN);
+  int is_same_for_nan = has_same_results(run, NAN);
   failure_count += unit_test_report(name, is_same_for_nan, "gives the same as they do for NaN");
   return failure_count;
 }
 
 /** {@inheritdoc} */
 int run_gelu_unit_tests(void) {
-  int failure_count = check_same_results("igelu_with_derivative()", run_gelu);
-  failure_count += check_same_results("igeluf_with_derivative()", run_geluf);
-  failure_count += check_same_results("igelul_with_derivative()", run_gelul);
+  int failure_count = check_same_results("activation_gelu_with_derivative()", run_gelu);
+  failure_count += check_same_results("activation_gelu_with_derivativef()", run_geluf);
+  failure_count += check_same_results("activation_gelu_with_derivativel()", run_gelul);
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

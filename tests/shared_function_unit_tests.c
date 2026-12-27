@@ -1,5 +1,5 @@
 /**
- * @file helper_unit_tests.c
+ * @file shared_function_unit_tests.c
  * @brief The tests of the functions that softmax and GELU share with other libraries.
  *
  * Each result here is exact, so it has to be the same in the three precisions.
@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <test.h>
 #include "../include/activation.h"
-#include "helper_unit_tests.h"
+#include "shared_function_unit_tests.h"
 
 /**
  * The room for the name of a check.
@@ -259,7 +259,7 @@ static int check_shifted_arrays(void) {
 }
 
 /** {@inheritdoc} */
-int run_helper_unit_tests(void) {
+int run_shared_function_unit_tests(void) {
   int failure_count = check_weights();
   failure_count += check_largest_scores();
   failure_count += check_shifted_arrays();
