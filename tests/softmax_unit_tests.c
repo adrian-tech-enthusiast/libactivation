@@ -295,7 +295,7 @@ static int check_results(const struct softmax_precision *precision) {
     long double room[ROOM_SIZE];
     int is_refused = precision->run(&test->call, room);
     int is_right = has_values(room, test->expected, precision->epsilon);
-    failure_count += unit_test_report(precision->name, is_refused == 0 && is_right, test->call.name);
+    failure_count += unit_test_report(precision->name, is_refused == 0 && is_right != 0, test->call.name);
   }
   return failure_count;
 }
@@ -318,7 +318,7 @@ static int check_refusals(const struct softmax_precision *precision) {
     int is_unchanged = has_values(room, call->room, 0.0);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "%s: refused, and nothing is written", call->name);  // The room is enough for each name.
-    failure_count += unit_test_report(precision->name, is_refused == 1 && is_unchanged, name);
+    failure_count += unit_test_report(precision->name, is_refused != 0 && is_unchanged != 0, name);
   }
   return failure_count;
 }

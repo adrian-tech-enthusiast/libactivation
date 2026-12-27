@@ -156,7 +156,7 @@ static int has_same_results(gelu_function run, long double x) {
   int is_same_value = unit_test_is_same_numberl(results.value, results.expected_value);
   int is_same_value_alone = unit_test_is_same_numberl(results.value_alone, results.expected_value);
   int is_same_derivative = unit_test_is_same_numberl(results.derivative, results.expected_derivative);
-  return is_same_value && is_same_value_alone && is_same_derivative;
+  return is_same_value != 0 && is_same_value_alone != 0 && is_same_derivative != 0;
 }
 
 /**

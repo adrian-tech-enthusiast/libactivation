@@ -813,7 +813,7 @@ static inline void activation_internal_divide_by_sum(double *output, int count, 
  * @return double*
  *   The output; NULL when the call is refused.
  */
-static inline double *activation_softmax(const double *scores, double *output, int count) {
+static inline double* activation_softmax(const double *scores, double *output, int count) {
   if (scores == NULL || output == NULL || count < 1) {
     return NULL;
   }
@@ -949,7 +949,7 @@ static inline void activation_internal_divide_by_sumf(float *output, int count, 
  * @return float*
  *   The output; NULL when the call is refused.
  */
-static inline float *activation_softmaxf(const float *scores, float *output, int count) {
+static inline float* activation_softmaxf(const float *scores, float *output, int count) {
   if (scores == NULL || output == NULL || count < 1) {
     return NULL;
   }
@@ -1084,7 +1084,7 @@ static inline void activation_internal_divide_by_suml(long double *output, int c
  * @return long double*
  *   The output; NULL when the call is refused.
  */
-static inline long double *activation_softmaxl(const long double *scores, long double *output, int count) {
+static inline long double* activation_softmaxl(const long double *scores, long double *output, int count) {
   if (scores == NULL || output == NULL || count < 1) {
     return NULL;
   }

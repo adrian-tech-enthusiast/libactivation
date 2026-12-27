@@ -133,7 +133,7 @@ Each function is described in [`include/activation.h`](include/activation.h). Th
 | `double activation_gelu_with_derivative(double x, double *derivative)` | GELU, and its derivative in `*derivative`; NULL leaves the derivative out |
 | `double activation_relu(double x)` | ReLU: x when it is positive, otherwise 0 |
 | `double activation_identity(double x)` | x itself |
-| `double *activation_softmax(const double *scores, double *output, int count)` | softmax of `count` scores into `output` |
+| `double* activation_softmax(const double *scores, double *output, int count)` | softmax of `count` scores into `output` |
 | `double activation_largest_score(const double *scores, int count)` | the largest of `count` values, or NaN when one of them is NaN |
 | `int activation_arrays_are_shifted(const double *x, const double *output, int count)` | 1 when one array begins inside the other one, but not at the same place |
 | `double activation_weigh(double x, double weight)` | x times the weight, and 0 for a weight of 0, also when x is infinite |

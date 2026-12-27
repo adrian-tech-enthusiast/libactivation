@@ -366,7 +366,7 @@ static const struct sigmoid_ends known_ends[] = {
  * @return const struct sigmoid_ends*
  *   The inputs; NULL for a long double that isn't known.
  */
-static const struct sigmoid_ends *find_sigmoid_ends(void) {
+static const struct sigmoid_ends* find_sigmoid_ends(void) {
   double epsilon = long_double_epsilon();
   int bit_count = (epsilon == DBL_EPSILON) ? DBL_MANT_DIG : LDBL_MANT_DIG;
   for (size_t i = 0; i < sizeof(known_ends) / sizeof(known_ends[0]); i++) {
@@ -455,7 +455,7 @@ static int check_tanh_zero(void) {
   float valuef = activation_tanhf(-0.0f);
   long double valuel = activation_tanhl(-0.0L);
   int has_sign = signbit(value) && signbit(valuef) && signbit(valuel);
-  return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", has_sign == 1, "give -0 for -0");
+  return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", has_sign != 0, "give -0 for -0");
 }
 
 /** {@inheritdoc} */
