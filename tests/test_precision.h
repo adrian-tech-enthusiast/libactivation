@@ -12,8 +12,7 @@
  * the program runs: Valgrind calculates with those of a double. So the program tries it.
  *
  * @return double
- *   The epsilon of a long double, or of a double when no more digits are kept. It is never
- *   below the digits of the expected values in the tests.
+ *   The epsilon of a long double, or of a double when no more digits are kept.
  */
 double long_double_epsilon(void);
 

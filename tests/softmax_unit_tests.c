@@ -119,7 +119,7 @@ struct softmax_result {
  * @return int
  *   0 when the function gave its output back, 1 when it gave NULL.
  */
-typedef int (*softmax_runner)(const struct softmax_call *call, long double *room);
+typedef int (*softmax_function)(const struct softmax_call *call, long double *room);
 
 /**
  * A precision: its function, and how exact it is.
@@ -136,9 +136,9 @@ struct softmax_precision {
   /**
    * What calls it.
    *
-   * @var softmax_runner run.
+   * @var softmax_function run.
    */
-  softmax_runner run;
+  softmax_function run;
 
   /**
    * The epsilon of the precision.
@@ -152,17 +152,17 @@ struct softmax_precision {
  * The calls that have a result.
  */
 static const struct softmax_result softmax_results[] = {
-  {{"three scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {1.0L, 2.0L, 3.0L, 0.0900305731703804579980221L, 0.2447284710547976524729596L, 0.6652409557748218895290183L}},
-  {{"the largest score first", {3.0L, 2.0L, 1.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {3.0L, 2.0L, 1.0L, 0.6652409557748218895290183L, 0.2447284710547976524729596L, 0.0900305731703804579980221L}},
-  {{"results in front of the scores", {UNTOUCHED, UNTOUCHED, UNTOUCHED, 1.0L, 2.0L, 3.0L}, 3, 0, 3}, {0.0900305731703804579980221L, 0.2447284710547976524729596L, 0.6652409557748218895290183L, 1.0L, 2.0L, 3.0L}},
-  {{"results in the place of the scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 0, 3}, {0.0900305731703804579980221L, 0.2447284710547976524729596L, 0.6652409557748218895290183L, UNTOUCHED, UNTOUCHED, UNTOUCHED}},
+  {{"three scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {1.0L, 2.0L, 3.0L, 0.09003057317038045799802210148449179786793L, 0.2447284710547976524729596183407627971993L, 0.6652409557748218895290182801747454049328L}},
+  {{"the largest score first", {3.0L, 2.0L, 1.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {3.0L, 2.0L, 1.0L, 0.6652409557748218895290182801747454049328L, 0.2447284710547976524729596183407627971993L, 0.09003057317038045799802210148449179786793L}},
+  {{"results in front of the scores", {UNTOUCHED, UNTOUCHED, UNTOUCHED, 1.0L, 2.0L, 3.0L}, 3, 0, 3}, {0.09003057317038045799802210148449179786793L, 0.2447284710547976524729596183407627971993L, 0.6652409557748218895290182801747454049328L, 1.0L, 2.0L, 3.0L}},
+  {{"results in the place of the scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 0, 3}, {0.09003057317038045799802210148449179786793L, 0.2447284710547976524729596183407627971993L, 0.6652409557748218895290182801747454049328L, UNTOUCHED, UNTOUCHED, UNTOUCHED}},
   {{"the largest score in the middle", {1.0L, 20000.0L, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {1.0L, 20000.0L, 2.0L, 0.0L, 1.0L, 0.0L}},
-  {{"four scores", {1.0L, 2.0L, 3.0L, 6.0L, UNTOUCHED, UNTOUCHED}, 0, 0, 4}, {0.006268786887067858486573458L, 0.01704032948159890467892576L, 0.04632041798078524503092548L, 0.9303704656505479918035753L, UNTOUCHED, UNTOUCHED}},
+  {{"four scores", {1.0L, 2.0L, 3.0L, 6.0L, UNTOUCHED, UNTOUCHED}, 0, 0, 4}, {0.006268786887067858486573457531458841085170L, 0.01704032948159890467892576053080057059006L, 0.04632041798078524503092548400597639617814L, 0.9303704656505479918035752979317641921466L, UNTOUCHED, UNTOUCHED}},
   {{"one score", {-5.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 1}, {-5.0L, UNTOUCHED, UNTOUCHED, 1.0L, UNTOUCHED, UNTOUCHED}},
-  {{"scores that are too large for the exponential", {20000.0L, 20000.5L, 20001.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {20000.0L, 20000.5L, 20001.0L, 0.1863237232258475770238007L, 0.3071958857184983970731571L, 0.5064803910556540259030421L}},
-  {{"scores that are too small for the exponential", {-20001.0L, -20000.5L, -20000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {-20001.0L, -20000.5L, -20000.0L, 0.1863237232258475770238007L, 0.3071958857184983970731571L, 0.5064803910556540259030421L}},
+  {{"scores that are too large for the exponential", {20000.0L, 20000.5L, 20001.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {20000.0L, 20000.5L, 20001.0L, 0.1863237232258475770238007341564842334226L, 0.3071958857184983970731571445297605829106L, 0.5064803910556540259030421213137551836668L}},
+  {{"scores that are too small for the exponential", {-20001.0L, -20000.5L, -20000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {-20001.0L, -20000.5L, -20000.0L, 0.1863237232258475770238007341564842334226L, 0.3071958857184983970731571445297605829106L, 0.5064803910556540259030421213137551836668L}},
   {{"scores that are far apart", {-20000.0L, 0.0L, 20000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {-20000.0L, 0.0L, 20000.0L, 0.0L, 0.0L, 1.0L}},
-  {{"a score of -infinity", {-INFINITY, 1.0L, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {-INFINITY, 1.0L, 2.0L, 0.0L, 0.2689414213699951207488408L, 0.7310585786300048792511592L}},
+  {{"a score of -infinity", {-INFINITY, 1.0L, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {-INFINITY, 1.0L, 2.0L, 0.0L, 0.2689414213699951207488407581781637256349L, 0.7310585786300048792511592418218362743651L}},
 };
 
 /**
@@ -268,7 +268,7 @@ static int run_softmaxl(const struct softmax_call *call, long double *room) {
  * @return int
  *   1 when it does, otherwise 0.
  */
-static int holds_values(const long double *room, const long double *expected, double epsilon) {
+static int has_values(const long double *room, const long double *expected, double epsilon) {
   int right_count = 0;
   for (int i = 0; i < ROOM_SIZE; i++) {
     long double difference = fabsl(room[i] - expected[i]);
@@ -294,7 +294,7 @@ static int check_results(const struct softmax_precision *precision) {
     const struct softmax_result *test = &softmax_results[i];
     long double room[ROOM_SIZE];
     int is_refused = precision->run(&test->call, room);
-    int is_right = holds_values(room, test->expected, precision->epsilon);
+    int is_right = has_values(room, test->expected, precision->epsilon);
     failure_count += unit_test_report(precision->name, is_refused == 0 && is_right, test->call.name);
   }
   return failure_count;
@@ -315,7 +315,7 @@ static int check_refusals(const struct softmax_precision *precision) {
     const struct softmax_call *call = &refused_calls[i];
     long double room[ROOM_SIZE];
     int is_refused = precision->run(call, room);
-    int is_unchanged = holds_values(room, call->room, 0.0);
+    int is_unchanged = has_values(room, call->room, 0.0);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "%s: refused, and nothing is written", call->name);  // The room is enough for each name.
     failure_count += unit_test_report(precision->name, is_refused == 1 && is_unchanged, name);

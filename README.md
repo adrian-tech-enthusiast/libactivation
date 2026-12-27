@@ -92,7 +92,7 @@ GELU:    -0.154269
 Softmax turns scores into probabilities: none is negative, and they add up to 1. The output may be
 the array of the scores. It returns NULL, and writes nothing, when there is no answer:
 
-- an array is NULL, or the length is below 1;
+- an array is NULL, or the count is below 1;
 - a score is NaN or +infinity, or every score is -infinity;
 - the output begins inside the scores, or the scores inside the output.
 
@@ -133,13 +133,39 @@ Each function is described in [`include/activation.h`](include/activation.h). Th
 | `double activation_gelu_with_derivative(double x, double *derivative)` | GELU, and its derivative in `*derivative`; NULL leaves the derivative out |
 | `double activation_relu(double x)` | ReLU: x when it is positive, otherwise 0 |
 | `double activation_identity(double x)` | x itself |
-| `double *activation_softmax(const double *x, double *output, int len)` | softmax of `len` scores into `output` |
-| `double activation_largest_score(const double *x, int len)` | the largest of `len` values, or NaN when one of them is NaN |
-| `int activation_arrays_are_shifted(const double *x, const double *output, int len)` | 1 when one array begins inside the other one, but not at the same place |
-| `double activation_weigh(double x, double factor)` | x times the weight `factor`, and 0 for a weight of 0, also when x is infinite |
+| `double *activation_softmax(const double *scores, double *output, int count)` | softmax of `count` scores into `output` |
+| `double activation_largest_score(const double *scores, int count)` | the largest of `count` values, or NaN when one of them is NaN |
+| `int activation_arrays_are_shifted(const double *x, const double *output, int count)` | 1 when one array begins inside the other one, but not at the same place |
+| `double activation_weigh(double x, double weight)` | x times the weight, and 0 for a weight of 0, also when x is infinite |
 
 The last three are parts of softmax and GELU, for a library that builds on this one, such as a loss
 function. The functions whose names begin with `activation_internal_` can change in each version.
+
+## How it is built
+
+The library is one header, so a program installs it by copying one file. It has six parts, in this
+order:
+
+| Part | Its functions | What it needs from another part |
+|---|---|---|
+| identity | `activation_identity()` | nothing |
+| ReLU | `activation_relu()` | nothing |
+| sigmoid | `activation_sigmoid()` and its derivative | nothing |
+| tanh | `activation_tanh()` and its derivative | its derivative is 4 times the one of the sigmoid at 2x |
+| GELU | `activation_gelu_with_derivative()` does the work, and the two others call it | nothing: the density of the normal distribution and `activation_weigh()` are steps of its own |
+| softmax | `activation_softmax()` | nothing: `activation_arrays_are_shifted()`, `activation_largest_score()` and two more are steps of its own |
+
+This is the way of `activation_softmax()`:
+
+1. It refuses a missing array, a count below 1, and two arrays that share only a part of their
+   values.
+2. It finds the largest score. When that isn't a finite number, there is no answer either.
+3. It writes the exponential of each score less the largest one. So no exponential is above 1,
+   however large the scores are.
+4. It divides each exponential by their sum.
+
+Each function stands there three times, once for each precision. So a change in one of them belongs
+into the two others too.
 
 ## From version 1 to version 2
 

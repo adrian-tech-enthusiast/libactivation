@@ -76,7 +76,7 @@ struct gelu_results {
  * @return struct gelu_results
  *   What they give.
  */
-typedef struct gelu_results (*gelu_runner)(long double x);
+typedef struct gelu_results (*gelu_function)(long double x);
 
 /**
  * Call the functions for double.
@@ -143,7 +143,7 @@ static struct gelu_results run_gelul(long double x) {
 /**
  * Tell whether the one call gives the same as the two others, for one input.
  *
- * @param gelu_runner run
+ * @param gelu_function run
  *   What calls the functions.
  * @param long double x
  *   The input.
@@ -151,7 +151,7 @@ static struct gelu_results run_gelul(long double x) {
  * @return int
  *   1 when all numbers are the same, bit for bit; otherwise 0.
  */
-static int gives_same_results(gelu_runner run, long double x) {
+static int has_same_results(gelu_function run, long double x) {
   struct gelu_results results = run(x);
   int is_same_value = unit_test_is_same_numberl(results.value, results.expected_value);
   int is_same_value_alone = unit_test_is_same_numberl(results.value_alone, results.expected_value);
@@ -164,22 +164,22 @@ static int gives_same_results(gelu_runner run, long double x) {
  *
  * @param const char *name
  *   The name of the function.
- * @param gelu_runner run
+ * @param gelu_function run
  *   What calls the functions.
  *
  * @return int
  *   The number of failures.
  */
-static int check_same_results(const char *name, gelu_runner run) {
+static int check_same_results(const char *name, gelu_function run) {
   int same_count = 0;
   for (int i = -GRID_STEPS; i <= GRID_STEPS; i++) {
     long double x = (long double)i / GRID_STEPS_PER_UNIT;
-    same_count += gives_same_results(run, x);
+    same_count += has_same_results(run, x);
   }
   int failure_count = unit_test_report(name, same_count == 2 * GRID_STEPS + 1, "gives the value and the derivative of the two other functions");
-  int is_same_at_ends = gives_same_results(run, INFINITY) && gives_same_results(run, -INFINITY);
+  int is_same_at_ends = has_same_results(run, INFINITY) && has_same_results(run, -INFINITY);
   failure_count += unit_test_report(name, is_same_at_ends, "gives the same as they do for the infinities");
-  int is_same_for_nan = gives_same_results(run, NAN);
+  int is_same_for_nan = has_same_results(run, NAN);
   failure_count += unit_test_report(name, is_same_for_nan, "gives the same as they do for NaN");
   return failure_count;
 }
