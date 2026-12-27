@@ -14,7 +14,7 @@ place each function's code where it is called.
 - **Three precisions:** each function comes for `double`, for `float` with the suffix `f`, and for
   `long double` with the suffix `l`: `isigmoid()`, `isigmoidf()` and `isigmoidl()`.
 - **Derivatives for training:** sigmoid, tanh and GELU have theirs, such as `isigmoid_derivative()`.
-  `igelu_with_derivative()` gives the GELU and its derivative together, in about a third less time.
+  `igelu_with_derivative()` gives the GELU and its derivative together, in about 40 % less time.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
 - **Nothing to link:** no library file, no global state, no allocation.
 
@@ -30,14 +30,15 @@ place each function's code where it is called.
 
 What is different:
 
-- **GELU:** the paper also has two faster forms, with `tanh()` and with the sigmoid. They give slightly
-  other numbers, and this library has neither. The exact one is computed with `erfc()` in place of
-  `erf()`, which keeps the digits of large negative inputs.
-- **ReLU:** the paper adds noise to its units in a part of the training. This one is the function without
-  noise.
-- **tanh:** the book gives it as 2 sigmoid(2x) - 1, which loses the digits of a small x. `itanh()` calls
-  the `tanh()` of the C library.
-- **The derivatives of tanh and GELU** aren't in these sources. They come from the usual rules of calculus.
+- **GELU:** the paper also has two faster forms, with `tanh()` and with the sigmoid. They give
+  slightly other numbers, and this library has neither. The exact one is computed with `erfc()` in
+  place of `erf()`, which keeps the digits of large negative inputs.
+- **ReLU:** the paper adds noise to its units in a part of the training. This one is the function
+  without noise.
+- **tanh:** the book gives it as 2 sigmoid(2x) - 1, which loses the digits of a small x. `itanh()`
+  calls the `tanh()` of the C library.
+- **The derivatives of tanh and GELU** aren't in these sources. They come from the usual rules of
+  calculus.
 
 ## Requirements
 
@@ -129,6 +130,36 @@ Each function is described in [`include/activation.h`](include/activation.h). Th
 | `double irelu(double x)` | ReLU: x when it is positive, otherwise 0 |
 | `double identity(double x)` | x itself |
 | `double *isoftmax(const double *x, double *output, int len)` | softmax of `len` scores into `output` |
+| `double activation_largest_score(const double *x, int len)` | the largest of `len` values, or NaN when one of them is NaN |
+| `int activation_arrays_are_shifted(const double *x, const double *output, int len)` | 1 when one array begins inside the other one, but not at the same place |
+| `double activation_weigh(double x, double factor)` | x times a weight, and 0 for a weight of 0, also when x is infinite |
+
+The last three are parts of softmax and GELU, for a library that builds on this one, such as a loss
+function. The other functions whose names begin with `activation_` can change in each version.
+
+## From version 1 to version 2
+
+No name and no argument changes. These calls answer otherwise:
+
+| Call | Version 1 | Version 2 |
+|---|---|---|
+| `isoftmax()` with a score of NaN or +infinity, or with nothing but -infinity | returned the output, with NaN in it | returns NULL, and writes nothing |
+| `isoftmax()` when one array begins inside the other one | returned the output, with wrong probabilities | returns NULL, and writes nothing |
+| `irelu(NAN)` | 0 | NaN, as the other functions give it |
+| `igelu(-INFINITY)` | NaN | 0 |
+| `igelu_derivative()` of -infinity and of +infinity | NaN | 0 and 1 |
+
+So a program that calls `isoftmax()` has to look for NULL now, also when its arrays and its length
+are right. The same holds for the functions with the suffixes `f` and `l`.
+
+These functions give other last digits, so numbers that a program has saved don't come out again bit
+for bit:
+
+| Function | What was wrong |
+|---|---|
+| `isigmoid_derivative()`, `itanh_derivative()` | up to a third of the result, where the curve is nearly flat |
+| `itanh()` | the digits near 0: `itanhf(0.001f)` was 0.0010000026 |
+| `isoftmaxf()` | the sum: a million probabilities could add up to 1.006 |
 
 ## Contributing
 

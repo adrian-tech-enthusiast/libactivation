@@ -1,11 +1,15 @@
+/**
+ * @file gelu_unit_tests.h
+ * @brief The tests of the functions that give GELU and its derivative in one call.
+ */
 #ifndef GELU_UNIT_TESTS_H
 #define GELU_UNIT_TESTS_H
 
 /**
- * Run unit tests for the different gelu functions.
+ * Compare them with the functions that give one of the two, in the three precisions.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
  */
 int run_gelu_unit_tests(void);
 

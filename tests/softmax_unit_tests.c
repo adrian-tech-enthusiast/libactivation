@@ -1,391 +1,361 @@
+/**
+ * @file softmax_unit_tests.c
+ * @brief The tests of softmax: its results, and the calls that it refuses.
+ *
+ * Each call works in one small room, which holds the scores and the results. So a test
+ * says what the whole room holds afterwards, and notices a value that is written where it
+ * shouldn't be. The expected values were calculated with 113 bits, by libquadmath of gcc.
+ */
+
+#include <float.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <test.h>
 #include "../include/activation.h"
-#include "unit_test_callbacks.h"
 #include "softmax_unit_tests.h"
+#include "test_precision.h"
 
 /**
- * The room for a check's name: the name of a function and the place of a value.
+ * The number of values in the room of a call.
  */
-#define NAME_SIZE 64
+#define ROOM_SIZE 6
 
 /**
- * The largest difference that passes: the expected values have eight digits.
+ * The place of an array that is missing: the call gets NULL.
  */
-#define TOLERANCE 1e-6
-#define TOLERANCE_F 1e-6f
-#define TOLERANCE_L 1e-6L
+#define MISSING (-1)
 
 /**
- * Unit testing for the isoftmax(x, len) function.
+ * What stands behind the scores before a call. No probability has this value.
+ */
+#define UNTOUCHED 9.0L
+
+/**
+ * The largest part of a probability that may be wrong, counted in the epsilon of
+ * the precision.
+ */
+#define EPSILON_COUNT 8
+
+/**
+ * The room for a check's name.
+ */
+#define NAME_SIZE 128
+
+/**
+ * The number of scores whose exponentials a float can't add up well.
+ */
+#define MANY_SCORES 1000000
+
+/**
+ * A call of softmax: what the room holds, and where the arrays are in it.
+ */
+struct softmax_call {
+
+  /**
+   * What is special about the call.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * What the room holds before the call.
+   *
+   * @var long double room[ROOM_SIZE].
+   */
+  long double room[ROOM_SIZE];
+
+  /**
+   * Where the scores begin, or MISSING.
+   *
+   * @var int score_place.
+   */
+  int score_place;
+
+  /**
+   * Where the results begin, or MISSING.
+   *
+   * @var int output_place.
+   */
+  int output_place;
+
+  /**
+   * The length that the function is told.
+   *
+   * @var int len.
+   */
+  int len;
+};
+
+/**
+ * A call that has a result.
+ */
+struct softmax_result {
+
+  /**
+   * The call.
+   *
+   * @var struct softmax_call call.
+   */
+  struct softmax_call call;
+
+  /**
+   * What the room holds after the call.
+   *
+   * @var long double expected[ROOM_SIZE].
+   */
+  long double expected[ROOM_SIZE];
+};
+
+/**
+ * Call softmax in one of the precisions.
  *
- * @param const double *x
- *   The pointer to a vector with double values.
- * @param double *result
- *   The pointer to the vector where the output result will be stored.
- * @param double *expected
- *   The pointer to a vector with the expected double values.
- * @param int len
- *   The vector length.
+ * @param const struct softmax_call *call
+ *   The call.
+ * @param long double *room
+ *   Receives what the room holds afterwards.
  *
  * @return int
- *   The constant that represent the test exit status.
+ *   0 when the function gave its output back, 1 when it gave NULL.
  */
-static int unit_test_isoftmax(const double *x, double *result, double *expected, int len) {
-  // A refused call writes nothing: the values in result would be the caller's.
-  if (isoftmax(x, result, len) == NULL) {
-    return unit_test_report("isoftmax()", 0, "a right input is refused");
+typedef int (*softmax_runner)(const struct softmax_call *call, long double *room);
+
+/**
+ * A precision: its function, and how exact it is.
+ */
+struct softmax_precision {
+
+  /**
+   * The name of the function.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * What calls it.
+   *
+   * @var softmax_runner run.
+   */
+  softmax_runner run;
+
+  /**
+   * The epsilon of the precision.
+   *
+   * @var double epsilon.
+   */
+  double epsilon;
+};
+
+/**
+ * The calls that have a result.
+ */
+static const struct softmax_result softmax_results[] = {
+  {{"three scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {1.0L, 2.0L, 3.0L, 0.0900305731703804579980221L, 0.2447284710547976524729596L, 0.6652409557748218895290183L}},
+  {{"the largest score first", {3.0L, 2.0L, 1.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {3.0L, 2.0L, 1.0L, 0.6652409557748218895290183L, 0.2447284710547976524729596L, 0.0900305731703804579980221L}},
+  {{"results in front of the scores", {UNTOUCHED, UNTOUCHED, UNTOUCHED, 1.0L, 2.0L, 3.0L}, 3, 0, 3}, {0.0900305731703804579980221L, 0.2447284710547976524729596L, 0.6652409557748218895290183L, 1.0L, 2.0L, 3.0L}},
+  {{"results in the place of the scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 0, 3}, {0.0900305731703804579980221L, 0.2447284710547976524729596L, 0.6652409557748218895290183L, UNTOUCHED, UNTOUCHED, UNTOUCHED}},
+  {{"the largest score in the middle", {1.0L, 20000.0L, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {1.0L, 20000.0L, 2.0L, 0.0L, 1.0L, 0.0L}},
+  {{"four scores", {1.0L, 2.0L, 3.0L, 6.0L, UNTOUCHED, UNTOUCHED}, 0, 0, 4}, {0.006268786887067858486573458L, 0.01704032948159890467892576L, 0.04632041798078524503092548L, 0.9303704656505479918035753L, UNTOUCHED, UNTOUCHED}},
+  {{"one score", {-5.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 1}, {-5.0L, UNTOUCHED, UNTOUCHED, 1.0L, UNTOUCHED, UNTOUCHED}},
+  {{"scores that are too large for the exponential", {20000.0L, 20000.5L, 20001.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {20000.0L, 20000.5L, 20001.0L, 0.1863237232258475770238007L, 0.3071958857184983970731571L, 0.5064803910556540259030421L}},
+  {{"scores that are too small for the exponential", {-20001.0L, -20000.5L, -20000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {-20001.0L, -20000.5L, -20000.0L, 0.1863237232258475770238007L, 0.3071958857184983970731571L, 0.5064803910556540259030421L}},
+  {{"scores that are far apart", {-20000.0L, 0.0L, 20000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {-20000.0L, 0.0L, 20000.0L, 0.0L, 0.0L, 1.0L}},
+  {{"a score of -infinity", {-INFINITY, 1.0L, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, {-INFINITY, 1.0L, 2.0L, 0.0L, 0.2689414213699951207488408L, 0.7310585786300048792511592L}},
+};
+
+/**
+ * The calls that are refused.
+ */
+static const struct softmax_call refused_calls[] = {
+  {"no scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, MISSING, 3, 3},
+  {"no place for the results", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 3},
+  {"a length of 0", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 0},
+  {"a length of -1", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, -1},
+  {"NaN as the first score", {NAN, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
+  {"NaN between two scores", {1.0L, NAN, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
+  {"NaN as the last score", {1.0L, 2.0L, NAN, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
+  {"a score of +infinity", {1.0L, INFINITY, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
+  {"scores that are all -infinity", {-INFINITY, -INFINITY, -INFINITY, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
+  {"results that begin at the second score", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 1, 3},
+  {"results that begin at the last score", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 2, 3},
+  {"results that end at the first score", {UNTOUCHED, UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED}, 2, 0, 3},
+  {"results that end at the second score", {UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED}, 1, 0, 3},
+};
+
+/**
+ * Call isoftmax().
+ *
+ * @param const struct softmax_call *call
+ *   The call.
+ * @param long double *room
+ *   Receives what the room holds afterwards.
+ *
+ * @return int
+ *   0 when the function gave its output back, 1 when it gave NULL.
+ */
+static int run_softmax(const struct softmax_call *call, long double *room) {
+  double values[ROOM_SIZE];
+  for (int i = 0; i < ROOM_SIZE; i++) {
+    values[i] = (double)call->room[i];
   }
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
+  const double *scores = (call->score_place == MISSING) ? NULL : &values[call->score_place];
+  double *output = (call->output_place == MISSING) ? NULL : &values[call->output_place];
+  const double *result = isoftmax(scores, output, call->len);
+  for (int i = 0; i < ROOM_SIZE; i++) {
+    room[i] = (long double)values[i];
+  }
+  return result == NULL || result != output;
+}
+
+/**
+ * Call isoftmaxf().
+ *
+ * @param const struct softmax_call *call
+ *   The call.
+ * @param long double *room
+ *   Receives what the room holds afterwards.
+ *
+ * @return int
+ *   0 when the function gave its output back, 1 when it gave NULL.
+ */
+static int run_softmaxf(const struct softmax_call *call, long double *room) {
+  float values[ROOM_SIZE];
+  for (int i = 0; i < ROOM_SIZE; i++) {
+    values[i] = (float)call->room[i];
+  }
+  const float *scores = (call->score_place == MISSING) ? NULL : &values[call->score_place];
+  float *output = (call->output_place == MISSING) ? NULL : &values[call->output_place];
+  const float *result = isoftmaxf(scores, output, call->len);
+  for (int i = 0; i < ROOM_SIZE; i++) {
+    room[i] = (long double)values[i];
+  }
+  return result == NULL || result != output;
+}
+
+/**
+ * Call isoftmaxl().
+ *
+ * @param const struct softmax_call *call
+ *   The call.
+ * @param long double *room
+ *   Receives what the room holds afterwards.
+ *
+ * @return int
+ *   0 when the function gave its output back, 1 when it gave NULL.
+ */
+static int run_softmaxl(const struct softmax_call *call, long double *room) {
+  for (int i = 0; i < ROOM_SIZE; i++) {
+    room[i] = call->room[i];
+  }
+  const long double *scores = (call->score_place == MISSING) ? NULL : &room[call->score_place];
+  long double *output = (call->output_place == MISSING) ? NULL : &room[call->output_place];
+  const long double *result = isoftmaxl(scores, output, call->len);
+  return result == NULL || result != output;
+}
+
+/**
+ * Tell whether a room holds what it should, but for the rounding.
+ *
+ * @param const long double *room
+ *   The room.
+ * @param const long double *expected
+ *   What it should hold.
+ * @param double epsilon
+ *   The epsilon of the precision.
+ *
+ * @return int
+ *   1 when it does, otherwise 0.
+ */
+static int holds_values(const long double *room, const long double *expected, double epsilon) {
+  int right_count = 0;
+  for (int i = 0; i < ROOM_SIZE; i++) {
+    long double difference = fabsl(room[i] - expected[i]);
+    long double allowed = fabsl(expected[i]) * (long double)(epsilon * EPSILON_COUNT);
+    int is_same = unit_test_is_same_numberl(room[i], expected[i]);
+    right_count += is_same || difference <= allowed;
+  }
+  return right_count == ROOM_SIZE;
+}
+
+/**
+ * Make each call that has a result.
+ *
+ * @param const struct softmax_precision *precision
+ *   The precision.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_results(const struct softmax_precision *precision) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(softmax_results) / sizeof(softmax_results[0]); i++) {
+    const struct softmax_result *test = &softmax_results[i];
+    long double room[ROOM_SIZE];
+    int is_refused = precision->run(&test->call, room);
+    int is_right = holds_values(room, test->expected, precision->epsilon);
+    failure_count += unit_test_report(precision->name, is_refused == 0 && is_right, test->call.name);
+  }
+  return failure_count;
+}
+
+/**
+ * Make each call that is refused: the room holds the same as before.
+ *
+ * @param const struct softmax_precision *precision
+ *   The precision.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_refusals(const struct softmax_precision *precision) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(refused_calls) / sizeof(refused_calls[0]); i++) {
+    const struct softmax_call *call = &refused_calls[i];
+    long double room[ROOM_SIZE];
+    int is_refused = precision->run(call, room);
+    int is_unchanged = holds_values(room, call->room, 0.0);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "isoftmax(), value %d of %d", i + 1, len);  // The name always fits: two numbers of at most 11 characters.
-    failures += unit_test_value(name, result[i], expected[i], TOLERANCE);
+    (void)snprintf(name, sizeof(name), "%s: refused, and nothing is written", call->name);  // The room is enough for each name.
+    failure_count += unit_test_report(precision->name, is_refused == 1 && is_unchanged, name);
   }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }
 
 /**
- * Unit testing for the isoftmaxf(x, len) function.
- *
- * @param const float *x
- *   The pointer to a vector with float values.
- * @param float *result
- *   The pointer to the vector where the output result will be stored.
- * @param float *expected
- *   The pointer to a vector with the expected float values.
- * @param int len
- *   The vector length.
+ * Add up the probabilities of a long vector of floats.
  *
  * @return int
- *   The constant that represent the test exit status.
+ *   The number of failures.
  */
-static int unit_test_isoftmaxf(const float *x, float *result, float *expected, int len) {
-  // A refused call writes nothing: the values in result would be the caller's.
-  if (isoftmaxf(x, result, len) == NULL) {
-    return unit_test_report("isoftmaxf()", 0, "a right input is refused");
+static int check_long_vector(void) {
+  static float values[MANY_SCORES];
+  for (int i = 0; i < MANY_SCORES; i++) {
+    values[i] = (float)(i % 3) / 8.0f;
   }
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "isoftmaxf(), value %d of %d", i + 1, len);  // The name always fits: two numbers of at most 11 characters.
-    failures += unit_test_valuef(name, result[i], expected[i], TOLERANCE_F);
+  const float *result = isoftmaxf(values, values, MANY_SCORES);
+  double sum = 0.0;
+  for (int i = 0; i < MANY_SCORES; i++) {
+    sum += (double)values[i];
   }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-/**
- * Unit testing for the isoftmaxl(x, len) function.
- *
- * @param const long double *x
- *   The pointer to a vector with long double values.
- * @param long double *result
- *   The pointer to the vector where the output result will be stored.
- * @param long double *expected
- *   The pointer to a vector with the expected long double values.
- * @param int len
- *   The vector length.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmaxl(const long double *x, long double *result, long double *expected, int len) {
-  // A refused call writes nothing: the values in result would be the caller's.
-  if (isoftmaxl(x, result, len) == NULL) {
-    return unit_test_report("isoftmaxl()", 0, "a right input is refused");
-  }
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "isoftmaxl(), value %d of %d", i + 1, len);  // The name always fits: two numbers of at most 11 characters.
-    failures += unit_test_valuel(name, result[i], expected[i], TOLERANCE_L);
-  }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-/**
- * Check one refused isoftmax call: it returns NULL and writes nothing into
- * the output vector, which must still hold its sentinel.
- *
- * @param const char *case_name
- *   The name of the refused case, for the test's output.
- * @param double *returned
- *   The pointer the refused call returned.
- * @param const double *output
- *   The pointer to the output vector.
- * @param int len
- *   The output vector length.
- * @param double sentinel
- *   The value every output element must still hold.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmax_case_refused(const char *case_name, double *returned, const double *output, int len, double sentinel) {
-  int is_untouched = 1;
-  for (int i = 0; i < len; i++) {
-    if (output[i] != sentinel) {
-      is_untouched = 0;
-    }
-  }
-  return unit_test_report("isoftmax()", (returned == NULL && is_untouched == 1), case_name);
-}
-
-/**
- * Check one refused isoftmaxf call: it returns NULL and writes nothing into
- * the output vector, which must still hold its sentinel.
- *
- * @param const char *case_name
- *   The name of the refused case, for the test's output.
- * @param float *returned
- *   The pointer the refused call returned.
- * @param const float *output
- *   The pointer to the output vector.
- * @param int len
- *   The output vector length.
- * @param float sentinel
- *   The value every output element must still hold.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmaxf_case_refused(const char *case_name, float *returned, const float *output, int len, float sentinel) {
-  int is_untouched = 1;
-  for (int i = 0; i < len; i++) {
-    if (output[i] != sentinel) {
-      is_untouched = 0;
-    }
-  }
-  return unit_test_report("isoftmaxf()", (returned == NULL && is_untouched == 1), case_name);
-}
-
-/**
- * Check one refused isoftmaxl call: it returns NULL and writes nothing into
- * the output vector, which must still hold its sentinel.
- *
- * @param const char *case_name
- *   The name of the refused case, for the test's output.
- * @param long double *returned
- *   The pointer the refused call returned.
- * @param const long double *output
- *   The pointer to the output vector.
- * @param int len
- *   The output vector length.
- * @param long double sentinel
- *   The value every output element must still hold.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmaxl_case_refused(const char *case_name, long double *returned, const long double *output, int len, long double sentinel) {
-  int is_untouched = 1;
-  for (int i = 0; i < len; i++) {
-    if (output[i] != sentinel) {
-      is_untouched = 0;
-    }
-  }
-  return unit_test_report("isoftmaxl()", (returned == NULL && is_untouched == 1), case_name);
-}
-
-/**
- * Unit testing that isoftmax refuses a NULL input, a NULL output and a length
- * below 1: every refused call returns NULL and writes nothing.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmax_refusals(void) {
-  // A softmax output is a probability in (0, 1), so a negative sentinel can
-  // never be a valid result: it marks the output as untouched.
-  const double sentinel = -1.0;
-  const int len = 3;
-  const double input[] = {1.0, 2.0, 3.0};
-  double output[] = {sentinel, sentinel, sentinel};
-  double *returned;
-
-  // A NULL input pointer is refused.
-  returned = isoftmax(NULL, output, len);
-  if (unit_test_isoftmax_case_refused("NULL input pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A NULL output pointer is refused.
-  returned = isoftmax(input, NULL, len);
-  if (unit_test_isoftmax_case_refused("NULL output pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A length of 0 is refused.
-  returned = isoftmax(input, output, 0);
-  if (unit_test_isoftmax_case_refused("length 0", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A negative length is refused.
-  returned = isoftmax(input, output, -1);
-  if (unit_test_isoftmax_case_refused("length -1", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing that isoftmaxf refuses a NULL input, a NULL output and a length
- * below 1: every refused call returns NULL and writes nothing.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmaxf_refusals(void) {
-  // A softmax output is a probability in (0, 1), so a negative sentinel can
-  // never be a valid result: it marks the output as untouched.
-  const float sentinel = -1.0f;
-  const int len = 3;
-  const float input[] = {1.0, 2.0, 3.0};
-  float output[] = {sentinel, sentinel, sentinel};
-  float *returned;
-
-  // A NULL input pointer is refused.
-  returned = isoftmaxf(NULL, output, len);
-  if (unit_test_isoftmaxf_case_refused("NULL input pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A NULL output pointer is refused.
-  returned = isoftmaxf(input, NULL, len);
-  if (unit_test_isoftmaxf_case_refused("NULL output pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A length of 0 is refused.
-  returned = isoftmaxf(input, output, 0);
-  if (unit_test_isoftmaxf_case_refused("length 0", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A negative length is refused.
-  returned = isoftmaxf(input, output, -1);
-  if (unit_test_isoftmaxf_case_refused("length -1", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing that isoftmaxl refuses a NULL input, a NULL output and a length
- * below 1: every refused call returns NULL and writes nothing.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmaxl_refusals(void) {
-  // A softmax output is a probability in (0, 1), so a negative sentinel can
-  // never be a valid result: it marks the output as untouched.
-  const long double sentinel = -1.0L;
-  const int len = 3;
-  const long double input[] = {1.0, 2.0, 3.0};
-  long double output[] = {sentinel, sentinel, sentinel};
-  long double *returned;
-
-  // A NULL input pointer is refused.
-  returned = isoftmaxl(NULL, output, len);
-  if (unit_test_isoftmaxl_case_refused("NULL input pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A NULL output pointer is refused.
-  returned = isoftmaxl(input, NULL, len);
-  if (unit_test_isoftmaxl_case_refused("NULL output pointer", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A length of 0 is refused.
-  returned = isoftmaxl(input, output, 0);
-  if (unit_test_isoftmaxl_case_refused("length 0", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-
-  // A negative length is refused.
-  returned = isoftmaxl(input, output, -1);
-  if (unit_test_isoftmaxl_case_refused("length -1", returned, output, len, sentinel) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Test the three functions with a largest value that isn't the last one.
- *
- * It is also too large for the exponential function. So a function that takes
- * another value as the maximum gives a result that isn't a number.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmax_maximum_in_the_middle(void) {
-  const long double middle_inputl[] = {1.0L, 20000.0L, 2.0L};
-  long double middle_outputl[] = {0, 0, 0};
-  long double middle_expectedl[] = {0, 1, 0};
-  if (unit_test_isoftmaxl(middle_inputl, middle_outputl, middle_expectedl, 3) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  const float middle_inputf[] = {1.0f, 1000.0f, 2.0f};
-  float middle_outputf[] = {0, 0, 0};
-  float middle_expectedf[] = {0, 1, 0};
-  if (unit_test_isoftmaxf(middle_inputf, middle_outputf, middle_expectedf, 3) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  const double middle_input[] = {1.0, 1000.0, 2.0};
-  double middle_output[] = {0, 0, 0};
-  double middle_expected[] = {0, 1, 0};
-  if (unit_test_isoftmax(middle_input, middle_output, middle_expected, 3) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
+  int failure_count = unit_test_report("isoftmaxf() of a million scores", result == values, "gives its output back");
+  failure_count += unit_test_value("the sum of a million probabilities", sum, 1.0, 1e-6);
+  return failure_count;
 }
 
 /** {@inheritdoc} */
 int run_softmax_unit_tests(void) {
-  printf("Testing the Softmax functions:\n");
-  printf("------------------------------\n");
-  // The input vectors below are const: the functions must take them as
-  // read-only, and the build fails while they do not.
-  const long double inputl[] = {1.0, 2.0, 3.0, 6.0};
-  long double outputl[] = {0, 0, 0, 0};
-  long double expectedl[] = {0.00626879, 0.01704033, 0.04632042, 0.93037047};
-  int lenl = sizeof(inputl) / sizeof(long double);
-  if (unit_test_isoftmaxl(inputl, outputl, expectedl, lenl) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
+  double long_epsilon = long_double_epsilon();
+  const struct softmax_precision precisions[] = {
+    {"isoftmax()", run_softmax, DBL_EPSILON},
+    {"isoftmaxf()", run_softmaxf, (double)FLT_EPSILON},
+    {"isoftmaxl()", run_softmaxl, long_epsilon},
+  };
+  int failure_count = check_long_vector();
+  for (size_t i = 0; i < sizeof(precisions) / sizeof(precisions[0]); i++) {
+    failure_count += check_results(&precisions[i]);
+    failure_count += check_refusals(&precisions[i]);
   }
-  const float inputf[] = {1.0, 2.0, 3.0, 6.0};
-  float outputf[] = {0, 0, 0, 0};
-  float expectedf[] = {0.00626879f, 0.01704033f, 0.04632042f, 0.93037047f};
-  int lenf = sizeof(inputf) / sizeof(float);
-  if (unit_test_isoftmaxf(inputf, outputf, expectedf, lenf) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  const double input[] = {1.0, 2.0, 3.0, 6.0};
-  double output[] = {0, 0, 0, 0};
-  double expected[] = {0.00626879, 0.01704033, 0.04632042, 0.93037047};
-  int len = sizeof(input) / sizeof(double);
-  if (unit_test_isoftmax(input, output, expected, len) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // The largest value isn't always the last one.
-  if (unit_test_isoftmax_maximum_in_the_middle() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // The refusals: a NULL input, a NULL output and a length below 1.
-  if (unit_test_isoftmaxl_refusals() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_isoftmaxf_refusals() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_isoftmax_refusals() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Tests Passed!.
-  return EXIT_SUCCESS;
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
