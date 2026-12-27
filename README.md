@@ -12,11 +12,14 @@ place each function's code where it is called.
 ## Features
 
 - **Three precisions:** each function comes for `double`, for `float` with the suffix `f`, and for
-  `long double` with the suffix `l`: `isigmoid()`, `isigmoidf()` and `isigmoidl()`.
+  `long double` with the suffix `l`: `isigmoid()`, `isigmoidf()` and `isigmoidl()`. In a longer
+  name, the suffix stands behind the function: `isigmoidf_derivative()`, `igeluf_with_derivative()`.
 - **Derivatives for training:** sigmoid, tanh and GELU have theirs, such as `isigmoid_derivative()`.
   `igelu_with_derivative()` gives the GELU and its derivative together, in about 40 % less time.
+  ReLU and softmax need no function: the derivative of ReLU is 1 above 0 and 0 below it, and with
+  the cross-entropy as the loss, the gradient of a score is its probability less its target.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
-- **Nothing to link:** no library file, no global state, no allocation.
+- **Nothing to link but the math library:** no library file, no global state, no allocation.
 
 ## Standards and papers
 
@@ -46,8 +49,8 @@ You need a C compiler, such as `gcc` or `clang`, and the math library that comes
 
 ## Installation
 
-The library is one header, `activation.h`: each function is `static inline`, so there is nothing to
-link. The newest version is on the
+The library is one header, `activation.h`: each function is `static inline`, so there is no library
+file. The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). These commands
 install version 1.3.1:
 
@@ -65,7 +68,7 @@ sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactiva
 #include <stdio.h>
 
 int main(void) {
-  const double input = -0.5;
+  double input = -0.5;
   printf("sigmoid: %f\n", isigmoid(input));
   printf("tanh:    %f\n", itanh(input));
   printf("ReLU:    %f\n", irelu(input));
@@ -132,7 +135,7 @@ Each function is described in [`include/activation.h`](include/activation.h). Th
 | `double *isoftmax(const double *x, double *output, int len)` | softmax of `len` scores into `output` |
 | `double activation_largest_score(const double *x, int len)` | the largest of `len` values, or NaN when one of them is NaN |
 | `int activation_arrays_are_shifted(const double *x, const double *output, int len)` | 1 when one array begins inside the other one, but not at the same place |
-| `double activation_weigh(double x, double factor)` | x times a weight, and 0 for a weight of 0, also when x is infinite |
+| `double activation_weigh(double x, double factor)` | x times the weight `factor`, and 0 for a weight of 0, also when x is infinite |
 
 The last three are parts of softmax and GELU, for a library that builds on this one, such as a loss
 function. The other functions whose names begin with `activation_` can change in each version.
@@ -143,11 +146,14 @@ No name and no argument changes. These calls answer otherwise:
 
 | Call | Version 1 | Version 2 |
 |---|---|---|
+| `isigmoid_derivative(40)`, `isigmoidf_derivative(17)`, `itanh_derivative(20)`, and larger inputs; for tanh also below -20 | 0: a network got no gradient there, and learned nothing from it | 4.25e-18, 4.14e-08 and 1.7e-17 |
 | `isoftmax()` with a score of NaN or +infinity, or with nothing but -infinity | returned the output, with NaN in it | returns NULL, and writes nothing |
 | `isoftmax()` when one array begins inside the other one | returned the output, with wrong probabilities | returns NULL, and writes nothing |
 | `irelu(NAN)` | 0 | NaN, as the other functions give it |
 | `igelu(-INFINITY)` | NaN | 0 |
 | `igelu_derivative()` of -infinity and of +infinity | NaN | 0 and 1 |
+| `igelu()` so far below 0 that the result is too small for a number, such as `igelu(-40)` | -0 | 0 |
+| `itanh(-0.0)` | 0 | -0 |
 
 So a program that calls `isoftmax()` has to look for NULL now, also when its arrays and its length
 are right. The same holds for the functions with the suffixes `f` and `l`.
@@ -157,7 +163,7 @@ for bit:
 
 | Function | What was wrong |
 |---|---|
-| `isigmoid_derivative()`, `itanh_derivative()` | up to a third of the result, where the curve is nearly flat |
+| `isigmoid_derivative()`, `itanh_derivative()` | more and more of the result, the further the input is from 0, and at last all of it |
 | `itanh()` | the digits near 0: `itanhf(0.001f)` was 0.0010000026 |
 | `isoftmaxf()` | the sum: a million probabilities could add up to 1.006 |
 

@@ -70,6 +70,7 @@ static const struct weight_case weight_cases[] = {
   {-INFINITY, 0.25L, -INFINITY},
   {NAN, 0.25L, NAN},
   {3.0L, NAN, NAN},
+  {0.0L, INFINITY, NAN},
 };
 
 /**

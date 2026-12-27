@@ -21,7 +21,6 @@
 #define ACTIVATION_H
 
 #include <float.h>
-#include <limits.h>
 #include <math.h>
 #include <stddef.h>
 
@@ -29,8 +28,6 @@
  * What libactivation assumes about the machine. A compiler that has it otherwise
  * stops here with the message.
  */
-_Static_assert(CHAR_BIT == 8, "libactivation needs bytes of 8 bits: the sizes of its numbers are counted in them");
-_Static_assert(INT_MAX == 2147483647, "libactivation needs an int of 32 bits: the length of a vector is one");
 _Static_assert(FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128, "libactivation needs the usual float of 32 bits (IEEE 754): its results would be rounded in another way");
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs the usual double of 64 bits (IEEE 754): its results would be rounded in another way");
 
@@ -50,8 +47,9 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs t
  * large x, where 1 - sigmoid(x) is the difference of two nearly equal numbers. The second
  * one may take |x|, because the derivative is the same on both sides of 0.
  *
- * A result is rounded to exactly 1 above about x = 37 for a double, 17 for a float and 45
- * for a long double. It is 0 below about -709, -88 and -11356, where exp(-x) overflows.
+ * A result is rounded to exactly 1 above about x = 37 for a double and 17 for a float. For a
+ * long double it is about 45 with the 64 bits of x86, and about 78 with 113 bits. It is 0
+ * below about -709, -88 and -11356, where exp(-x) overflows.
  *
  * @see https://www.deeplearningbook.org/contents/prob.html
  *   Deep Learning, section 3.10: equation 3.30, and 3.34 for the derivative.
@@ -248,21 +246,16 @@ static inline long double itanhl_derivative(long double x) {
 /**
  * Softmax Function.
  *
- * The softmax function is a mathematical function that converts a vector of
- * numerical values into a probability distribution. Each output value of the
- * softmax function represents the probability that the corresponding input is
- * the "most probable" given the entire set of inputs.
+ * It turns scores into probabilities: each one is the share of its score's exponential in the
+ * sum of all exponentials. So none is negative, and they add up to 1. A score that is far
+ * below the largest one gets exactly 0.
  *
- * The function exponentiates each input value, making larger inputs
- * disproportionately larger, and then normalizes these values by dividing by
- * the sum of all exponentiated values. This process ensures that the output
- * values are in the range from 0 to 1 and sum up to 1, making them directly
- * interpretable as probabilities. A score that is far below the largest one gets
- * exactly 0.
+ * 1. Definition:
+ *    softmax(x)_i = exp(x_i) / (exp(x_1) + ... + exp(x_n))
  *
- * Softmax is commonly used in classification tasks in machine learning,
- * particularly when the model needs to determine the likelihood of multiple
- * categories.
+ * A network that chooses between several categories ends with it: one score for each of them.
+ * It has no function for its derivative, because the training needs only the one of the loss:
+ * with the cross-entropy, that is each probability less its target.
  *
  * @see https://www.deeplearningbook.org/contents/mlp.html
  *   Deep Learning, section 6.2.2.3: equation 6.29, computed as equation 6.33.
@@ -326,7 +319,8 @@ static inline double activation_largest_score(const double *x, int len) {
 }
 
 /**
- * Write the exponential of each score, less the largest one; a step of isoftmax().
+ * Write the exponential of each score, less the largest one; a step of isoftmax(). It isn't
+ * for callers, and it can change in each version.
  *
  * Without that difference, exp() overflows for a large score. With it, no exponential is
  * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
@@ -353,7 +347,8 @@ static inline double activation_write_exponentials(const double *x, double large
 }
 
 /**
- * Divide each value by their sum, so that they add up to 1; a step of isoftmax().
+ * Divide each value by their sum, so that they add up to 1; a step of isoftmax(). It isn't
+ * for callers, and it can change in each version.
  *
  * @param double *output
  *   The values.
@@ -395,9 +390,7 @@ static inline double *isoftmax(const double *x, double *output, int len) {
     return NULL;
   }
   double largest = activation_largest_score(x, len);
-  // Only a finite number less itself is 0: for the others, the difference is NaN.
-  int is_finite = largest - largest == 0;
-  if (is_finite == 0) {
+  if (!isfinite(largest)) {
     return NULL;
   }
   double sum = activation_write_exponentials(x, largest, output, len);
@@ -463,7 +456,8 @@ static inline float activation_largest_scoref(const float *x, int len) {
 }
 
 /**
- * Write the exponential of each score, less the largest one; a step of isoftmaxf().
+ * Write the exponential of each score, less the largest one; a step of isoftmaxf(). It isn't
+ * for callers, and it can change in each version.
  *
  * Without that difference, expf() overflows for a large score. With it, no exponential is
  * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
@@ -490,7 +484,8 @@ static inline double activation_write_exponentialsf(const float *x, float larges
 }
 
 /**
- * Divide each value by their sum, so that they add up to 1; a step of isoftmaxf().
+ * Divide each value by their sum, so that they add up to 1; a step of isoftmaxf(). It isn't
+ * for callers, and it can change in each version.
  *
  * @param float *output
  *   The values.
@@ -533,9 +528,7 @@ static inline float *isoftmaxf(const float *x, float *output, int len) {
     return NULL;
   }
   float largest = activation_largest_scoref(x, len);
-  // Only a finite number less itself is 0: for the others, the difference is NaN.
-  int is_finite = largest - largest == 0;
-  if (is_finite == 0) {
+  if (!isfinite(largest)) {
     return NULL;
   }
   double sum = activation_write_exponentialsf(x, largest, output, len);
@@ -601,7 +594,8 @@ static inline long double activation_largest_scorel(const long double *x, int le
 }
 
 /**
- * Write the exponential of each score, less the largest one; a step of isoftmaxl().
+ * Write the exponential of each score, less the largest one; a step of isoftmaxl(). It isn't
+ * for callers, and it can change in each version.
  *
  * Without that difference, expl() overflows for a large score. With it, no exponential is
  * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
@@ -628,7 +622,8 @@ static inline long double activation_write_exponentialsl(const long double *x, l
 }
 
 /**
- * Divide each value by their sum, so that they add up to 1; a step of isoftmaxl().
+ * Divide each value by their sum, so that they add up to 1; a step of isoftmaxl(). It isn't
+ * for callers, and it can change in each version.
  *
  * @param long double *output
  *   The values.
@@ -670,7 +665,8 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
     return NULL;
   }
   long double largest = activation_largest_scorel(x, len);
-  // Only a finite number less itself is 0: for the others, the difference is NaN.
+  // Only a finite number less itself is 0. isfinite() would take an infinity for a finite
+  // number under Valgrind, which has no long double of its own.
   int is_finite = largest - largest == 0;
   if (is_finite == 0) {
     return NULL;
@@ -683,15 +679,11 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
 /**
  * Rectified Linear Unit (ReLU) function.
  *
- * This function simply sets all negative values to zero and outputs the input
- * directly for all non-negative values.
- *
  * 1. Definition:
  *    ReLU(x) = max(0, x)
  *
- * The formula indicates that if the input x is less than zero, the output will
- * be zero, and if x is greater than or equal to zero, the output will be x
- * itself.
+ * It has no function for its derivative, which is 1 above 0 and 0 below it. At 0 there is
+ * none, and most networks take 0 there.
  *
  * @see https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf
  *   Nair and Hinton (2010), section 4: y = max(0, x), without the noise that section
@@ -743,13 +735,10 @@ static inline long double irelul(long double x) {
 /**
  * The identity function.
  *
- * A math function where the input is returned as the same output is called the
- * identity function. The identity function is typically denoted as f(x)=x.
- * For any input x, the output is exactly x. This function essentially maps
- * every element in its domain to itself.
- *
  * 1. Definition:
  *    identity(x) = x
+ *
+ * It stands where a program wants an activation function, and a layer has none.
  */
 
 /**
@@ -826,7 +815,7 @@ static inline long double identityl(long double x) {
 
 /**
  * Calculate the density of the standard normal distribution, exp(-x^2 / 2) / sqrt(2 * pi);
- * a part of the derivative of GELU.
+ * a part of the derivative of GELU. It isn't for callers, and it can change in each version.
  *
  * @param double x
  *   The double value.
@@ -848,6 +837,9 @@ static inline double activation_normal_density(double x) {
  * The usual product gives NaN for infinity times 0. Here, a weight of 0 gives 0 for every
  * number, as the end of GELU needs it, and a sum such as that of p * log(p). That holds for
  * NaN too: a caller that has to notice one looks at the number itself.
+ *
+ * Only the second argument is the weight: activation_weigh(INFINITY, 0) is 0, and
+ * activation_weigh(0, INFINITY) is NaN.
  *
  * @param double x
  *   The number, which may be infinite.
@@ -919,7 +911,7 @@ static inline double igelu_derivative(double x) {
 
 /**
  * Calculate the density of the standard normal distribution, exp(-x^2 / 2) / sqrt(2 * pi);
- * a part of the derivative of GELU.
+ * a part of the derivative of GELU. It isn't for callers, and it can change in each version.
  *
  * @param float x
  *   The float value.
@@ -941,6 +933,9 @@ static inline float activation_normal_densityf(float x) {
  * The usual product gives NaN for infinity times 0. Here, a weight of 0 gives 0 for every
  * number, as the end of GELU needs it, and a sum such as that of p * log(p). That holds for
  * NaN too: a caller that has to notice one looks at the number itself.
+ *
+ * Only the second argument is the weight: activation_weighf(INFINITY, 0) is 0, and
+ * activation_weighf(0, INFINITY) is NaN.
  *
  * @param float x
  *   The number, which may be infinite.
@@ -1012,7 +1007,7 @@ static inline float igeluf_derivative(float x) {
 
 /**
  * Calculate the density of the standard normal distribution, exp(-x^2 / 2) / sqrt(2 * pi);
- * a part of the derivative of GELU.
+ * a part of the derivative of GELU. It isn't for callers, and it can change in each version.
  *
  * @param long double x
  *   The long double value.
@@ -1021,8 +1016,9 @@ static inline float igeluf_derivative(float x) {
  *   The density.
  */
 static inline long double activation_normal_densityl(long double x) {
-  // ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a long double.
-  long double sqrt_two_pi = 2.5066282746310005024157653L;
+  // ISO C's math.h has no pi, so sqrt(2 * pi) stands here. Its digits are enough for a long
+  // double with the 64 bits of x86, and for one with 113 bits.
+  long double sqrt_two_pi = 2.50662827463100050241576528481104525301L;
   long double squared_x = x * x;
   long double exponent = -0.5L * squared_x;
   return expl(exponent) / sqrt_two_pi;
@@ -1034,6 +1030,9 @@ static inline long double activation_normal_densityl(long double x) {
  * The usual product gives NaN for infinity times 0. Here, a weight of 0 gives 0 for every
  * number, as the end of GELU needs it, and a sum such as that of p * log(p). That holds for
  * NaN too: a caller that has to notice one looks at the number itself.
+ *
+ * Only the second argument is the weight: activation_weighl(INFINITY, 0) is 0, and
+ * activation_weighl(0, INFINITY) is NaN.
  *
  * @param long double x
  *   The number, which may be infinite.
