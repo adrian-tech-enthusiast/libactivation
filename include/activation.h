@@ -2,6 +2,10 @@
  * @file activation.h
  * @brief The activation functions of neural networks.
  *
+ * Each function comes for double, for float with the suffix f, and for long double with the
+ * suffix l. All of them are static inline: they are small and called often, so the compiler
+ * can place their code where they are called.
+ *
  * @see https://www.deeplearningbook.org
  *   Goodfellow, I., Bengio, Y. and Courville, A. (2016). Deep Learning. MIT Press.
  * @see https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf
@@ -39,12 +43,6 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs t
  * 2. Derivative Definition:
  *    sigmoid'(x) = sigmoid(x) * (1 - sigmoid(x))
  *
- * Note: We define the function as 'static inline' to enhance performance
- * and reduce execution time. This choice is made because the function is
- * lightweight and frequently utilized, allowing it to be seamlessly integrated
- * into the code where it is invoked. Consequently, this approach minimizes the
- * overhead typically incurred by function calls.
- *
  * @see https://www.deeplearningbook.org/contents/prob.html
  *   Deep Learning, section 3.10: equation 3.30, and 3.34 for the derivative.
  */
@@ -63,7 +61,7 @@ static inline double isigmoid(double x) {
 }
 
 /**
- * Calculates the derivative of the sigmoid(x) function for the given double.
+ * Calculate the derivative of the sigmoid(x) function for the given double.
  *
  * @param double x
  *   The double value.
@@ -90,7 +88,7 @@ static inline float isigmoidf(float x) {
 }
 
 /**
- * Calculates the derivative of the sigmoid(x) function for the given float.
+ * Calculate the derivative of the sigmoid(x) function for the given float.
  *
  * @param float x
  *   The float value.
@@ -117,7 +115,7 @@ static inline long double isigmoidl(long double x) {
 }
 
 /**
- * Calculates the derivative of the sigmoid(x) func for the given long double.
+ * Calculate the derivative of the sigmoid(x) function for the given long double.
  *
  * @param long double x
  *   The long double value.
@@ -169,12 +167,6 @@ static inline long double isigmoidl_derivative(long double x) {
  * 1. Standard Derivative Definition:
  *    tanh'(x) = 1 - tanh(x)^2
  *
- * Note: We define the function as 'static inline' to enhance performance
- * and reduce execution time. This choice is made because the function is
- * lightweight and frequently utilized, allowing it to be seamlessly integrated
- * into the code where it is invoked. Consequently, this approach minimizes the
- * overhead typically incurred by function calls.
- *
  * @see https://www.deeplearningbook.org/contents/mlp.html
  *   Deep Learning, section 6.3.2: tanh as an activation function, equation 6.39.
  * @see https://dlmf.nist.gov/4.28
@@ -192,9 +184,6 @@ static inline long double isigmoidl_derivative(long double x) {
  *   The tanh value.
  */
 static inline double itanh(double x) {
-  // Pick the form by the sign of x so the exponential never overflows: for
-  // x >= 0, the symmetric form's exp(-2 * x) stays within (0, 1]; for x < 0,
-  // the alternate symmetric form's exp(2 * x) stays within (0, 1).
   if (x >= 0) {
     double exponential = exp(-2 * x);
     double numerator = 1 - exponential;
@@ -208,7 +197,7 @@ static inline double itanh(double x) {
 }
 
 /**
- * Calculates the derivative of the tanh(x) function for the given double.
+ * Calculate the derivative of the tanh(x) function for the given double.
  *
  * @param double x
  *   The double value.
@@ -231,9 +220,6 @@ static inline double itanh_derivative(double x) {
  *   The tanh value.
  */
 static inline float itanhf(float x) {
-  // Pick the form by the sign of x so the exponential never overflows: for
-  // x >= 0, the symmetric form's expf(-2 * x) stays within (0, 1]; for x < 0,
-  // the alternate symmetric form's expf(2 * x) stays within (0, 1).
   if (x >= 0) {
     float exponential = expf(-2 * x);
     float numerator = 1 - exponential;
@@ -247,7 +233,7 @@ static inline float itanhf(float x) {
 }
 
 /**
- * Calculates the derivative of the tanh(x) function for the given float.
+ * Calculate the derivative of the tanh(x) function for the given float.
  *
  * @param float x
  *   The float value.
@@ -270,9 +256,6 @@ static inline float itanhf_derivative(float x) {
  *   The tanh value.
  */
 static inline long double itanhl(long double x) {
-  // Pick the form by the sign of x so the exponential never overflows: for
-  // x >= 0, the symmetric form's expl(-2 * x) stays within (0, 1]; for x < 0,
-  // the alternate symmetric form's expl(2 * x) stays within (0, 1).
   if (x >= 0) {
     long double exponential = expl(-2 * x);
     long double numerator = 1 - exponential;
@@ -286,7 +269,7 @@ static inline long double itanhl(long double x) {
 }
 
 /**
- * Calculates the derivative of the tanh(x) func for the given long double.
+ * Calculate the derivative of the tanh(x) function for the given long double.
  *
  * @param long double x
  *   The long double value.
@@ -317,15 +300,73 @@ static inline long double itanhl_derivative(long double x) {
  * particularly when the model needs to determine the likelihood of multiple
  * categories.
  *
- * Note: We define the function as 'static inline' to enhance performance
- * and reduce execution time. This choice is made because the function is
- * lightweight and frequently utilized, allowing it to be seamlessly integrated
- * into the code where it is invoked. Consequently, this approach minimizes the
- * overhead typically incurred by function calls.
- *
  * @see https://www.deeplearningbook.org/contents/mlp.html
  *   Deep Learning, section 6.2.2.3: equation 6.29, computed as equation 6.33.
  */
+
+/**
+ * Give the largest of some scores; a step of isoftmax().
+ *
+ * @param const double *x
+ *   The scores.
+ * @param int len
+ *   How many there are, at least 1.
+ *
+ * @return double
+ *   The largest one.
+ */
+static inline double activation_largest_score(const double *x, int len) {
+  double largest = x[0];
+  for (int i = 1; i < len; i++) {
+    if (x[i] > largest) {
+      largest = x[i];
+    }
+  }
+  return largest;
+}
+
+/**
+ * Write the exponential of each score, less the largest one; a step of isoftmax().
+ *
+ * Without that difference, exp() overflows for a large score. With it, no exponential is
+ * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
+ *
+ * @param const double *x
+ *   The scores.
+ * @param double largest
+ *   The largest one of them.
+ * @param double *output
+ *   The place for the exponentials.
+ * @param int len
+ *   How many there are.
+ *
+ * @return double
+ *   The sum of the exponentials.
+ */
+static inline double activation_write_exponentials(const double *x, double largest, double *output, int len) {
+  double sum = 0.0;
+  for (int i = 0; i < len; i++) {
+    output[i] = exp(x[i] - largest);
+    sum += output[i];
+  }
+  return sum;
+}
+
+/**
+ * Divide each value by their sum, so that they add up to 1; a step of isoftmax().
+ *
+ * @param double *output
+ *   The values.
+ * @param int len
+ *   How many there are.
+ * @param double sum
+ *   Their sum.
+ */
+static inline void activation_divide_by_sum(double *output, int len, double sum) {
+  for (int i = 0; i < len; i++) {
+    output[i] /= sum;
+  }
+}
 
 /**
  * Compute the softmax function for a vector of double values.
@@ -345,29 +386,77 @@ static inline long double itanhl_derivative(long double x) {
  *   The output result vector; otherwise NULL.
  */
 static inline double *isoftmax(const double *x, double *output, int len) {
-  // Refuse a NULL input, a NULL output or a length below 1: x[0] is
-  // read below, and there would be no value to return.
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
-  // Find the maximum value to avoid numerical issues during exponentiation.
-  double max = x[0];
+  double largest = activation_largest_score(x, len);
+  double sum = activation_write_exponentials(x, largest, output, len);
+  activation_divide_by_sum(output, len, sum);
+  return output;
+}
+
+/**
+ * Give the largest of some scores; a step of isoftmaxf().
+ *
+ * @param const float *x
+ *   The scores.
+ * @param int len
+ *   How many there are, at least 1.
+ *
+ * @return float
+ *   The largest one.
+ */
+static inline float activation_largest_scoref(const float *x, int len) {
+  float largest = x[0];
   for (int i = 1; i < len; i++) {
-    if (x[i] > max) {
-      max = x[i];
+    if (x[i] > largest) {
+      largest = x[i];
     }
   }
-  // Subtract the max and exponentiate: Deep Learning, equation 6.33.
-  double sum = 0.0;
-  for (int j = 0; j < len; j++) {
-    output[j] = exp(x[j] - max);
-    sum += output[j];
+  return largest;
+}
+
+/**
+ * Write the exponential of each score, less the largest one; a step of isoftmaxf().
+ *
+ * Without that difference, expf() overflows for a large score. With it, no exponential is
+ * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
+ *
+ * @param const float *x
+ *   The scores.
+ * @param float largest
+ *   The largest one of them.
+ * @param float *output
+ *   The place for the exponentials.
+ * @param int len
+ *   How many there are.
+ *
+ * @return float
+ *   The sum of the exponentials.
+ */
+static inline float activation_write_exponentialsf(const float *x, float largest, float *output, int len) {
+  float sum = 0.0f;
+  for (int i = 0; i < len; i++) {
+    output[i] = expf(x[i] - largest);
+    sum += output[i];
   }
-  // Normalize to get probabilities that sum to 1.
-  for (int k = 0; k < len; k++) {
-    output[k] /= sum;
+  return sum;
+}
+
+/**
+ * Divide each value by their sum, so that they add up to 1; a step of isoftmaxf().
+ *
+ * @param float *output
+ *   The values.
+ * @param int len
+ *   How many there are.
+ * @param float sum
+ *   Their sum.
+ */
+static inline void activation_divide_by_sumf(float *output, int len, float sum) {
+  for (int i = 0; i < len; i++) {
+    output[i] /= sum;
   }
-  return output;
 }
 
 /**
@@ -388,29 +477,77 @@ static inline double *isoftmax(const double *x, double *output, int len) {
  *   The output result vector; otherwise NULL.
  */
 static inline float *isoftmaxf(const float *x, float *output, int len) {
-  // Refuse a NULL input, a NULL output or a length below 1: x[0] is
-  // read below, and there would be no value to return.
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
-  // Find the maximum value to avoid numerical issues during exponentiation.
-  float max = x[0];
+  float largest = activation_largest_scoref(x, len);
+  float sum = activation_write_exponentialsf(x, largest, output, len);
+  activation_divide_by_sumf(output, len, sum);
+  return output;
+}
+
+/**
+ * Give the largest of some scores; a step of isoftmaxl().
+ *
+ * @param const long double *x
+ *   The scores.
+ * @param int len
+ *   How many there are, at least 1.
+ *
+ * @return long double
+ *   The largest one.
+ */
+static inline long double activation_largest_scorel(const long double *x, int len) {
+  long double largest = x[0];
   for (int i = 1; i < len; i++) {
-    if (x[i] > max) {
-      max = x[i];
+    if (x[i] > largest) {
+      largest = x[i];
     }
   }
-  // Subtract the max and exponentiate: Deep Learning, equation 6.33.
-  float sum = 0.0;
-  for (int j = 0; j < len; j++) {
-    output[j] = expf(x[j] - max);
-    sum += output[j];
+  return largest;
+}
+
+/**
+ * Write the exponential of each score, less the largest one; a step of isoftmaxl().
+ *
+ * Without that difference, expl() overflows for a large score. With it, no exponential is
+ * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
+ *
+ * @param const long double *x
+ *   The scores.
+ * @param long double largest
+ *   The largest one of them.
+ * @param long double *output
+ *   The place for the exponentials.
+ * @param int len
+ *   How many there are.
+ *
+ * @return long double
+ *   The sum of the exponentials.
+ */
+static inline long double activation_write_exponentialsl(const long double *x, long double largest, long double *output, int len) {
+  long double sum = 0.0L;
+  for (int i = 0; i < len; i++) {
+    output[i] = expl(x[i] - largest);
+    sum += output[i];
   }
-  // Normalize to get probabilities that sum to 1.
-  for (int k = 0; k < len; k++) {
-    output[k] /= sum;
+  return sum;
+}
+
+/**
+ * Divide each value by their sum, so that they add up to 1; a step of isoftmaxl().
+ *
+ * @param long double *output
+ *   The values.
+ * @param int len
+ *   How many there are.
+ * @param long double sum
+ *   Their sum.
+ */
+static inline void activation_divide_by_suml(long double *output, int len, long double sum) {
+  for (int i = 0; i < len; i++) {
+    output[i] /= sum;
   }
-  return output;
 }
 
 /**
@@ -431,28 +568,12 @@ static inline float *isoftmaxf(const float *x, float *output, int len) {
  *   The output result vector; otherwise NULL.
  */
 static inline long double *isoftmaxl(const long double *x, long double *output, int len) {
-  // Refuse a NULL input, a NULL output or a length below 1: x[0] is
-  // read below, and there would be no value to return.
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
-  // Find the maximum value to avoid numerical issues during exponentiation.
-  long double max = x[0];
-  for (int i = 1; i < len; i++) {
-    if (x[i] > max) {
-      max = x[i];
-    }
-  }
-  // Subtract the max and exponentiate: Deep Learning, equation 6.33.
-  long double sum = 0.0;
-  for (int j = 0; j < len; j++) {
-    output[j] = expl(x[j] - max);
-    sum += output[j];
-  }
-  // Normalize to get probabilities that sum to 1.
-  for (int k = 0; k < len; k++) {
-    output[k] /= sum;
-  }
+  long double largest = activation_largest_scorel(x, len);
+  long double sum = activation_write_exponentialsl(x, largest, output, len);
+  activation_divide_by_suml(output, len, sum);
   return output;
 }
 
@@ -468,12 +589,6 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
  * The formula indicates that if the input x is less than zero, the output will
  * be zero, and if x is greater than or equal to zero, the output will be x
  * itself.
- *
- * Note: We define the function as 'static inline' to enhance performance
- * and reduce execution time. This choice is made because the function is
- * lightweight and frequently utilized, allowing it to be seamlessly integrated
- * into the code where it is invoked. Consequently, this approach minimizes the
- * overhead typically incurred by function calls.
  *
  * @see https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf
  *   Nair and Hinton (2010), section 4: y = max(0, x), without the noise that section
@@ -527,15 +642,8 @@ static inline long double irelul(long double x) {
  * For any input x, the output is exactly x. This function essentially maps
  * every element in its domain to itself.
  *
- *
  * 1. Definition:
  *    identity(x) = x
- *
- * Note: We define the function as 'static inline' to enhance performance
- * and reduce execution time. This choice is made because the function is
- * lightweight and frequently utilized, allowing it to be seamlessly integrated
- * into the code where it is invoked. Consequently, this approach minimizes the
- * overhead typically incurred by function calls.
  */
 
 /**
@@ -605,18 +713,30 @@ static inline long double identityl(long double x) {
  * underflows harmlessly to 0 for a large |x|, so no sign-based form selection
  * is needed.
  *
- * Note: We define the function as 'static inline' to enhance performance
- * and reduce execution time. This choice is made because the function is
- * lightweight and frequently utilized, allowing it to be seamlessly integrated
- * into the code where it is invoked. Consequently, this approach minimizes the
- * overhead typically incurred by function calls.
- *
  * This is the exact form. The approximations of the same paper, with tanh and with the
  * sigmoid, give slightly other numbers.
  *
  * @see https://arxiv.org/abs/1606.08415
  *   Hendrycks and Gimpel (2016), section 2: GELU(x) = x * Phi(x).
  */
+
+/**
+ * Calculate the density of the standard normal distribution, exp(-x^2 / 2) / sqrt(2 * pi);
+ * a part of the derivative of GELU.
+ *
+ * @param double x
+ *   The double value.
+ *
+ * @return double
+ *   The density.
+ */
+static inline double activation_normal_density(double x) {
+  // ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a double.
+  double sqrt_two_pi = 2.5066282746310005;
+  double squared_x = x * x;
+  double exponent = -0.5 * squared_x;
+  return exp(exponent) / sqrt_two_pi;
+}
 
 /**
  * Calculate the GELU(x) value for a double, and its derivative there.
@@ -633,31 +753,17 @@ static inline long double identityl(long double x) {
  *   The GELU value.
  */
 static inline double igelu_with_derivative(double x, double *derivative) {
-  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
-  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
   double root_two = sqrt(2.0);
   double scaled_x = -x / root_two;
-  double complementary_error_function = erfc(scaled_x);
-  double half_x = 0.5 * x;
-  double value = half_x * complementary_error_function;
-  if (derivative == NULL) {
-    return value;
+  // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
+  double doubled_cdf = erfc(scaled_x);
+  if (derivative != NULL) {
+    double normal_cdf = 0.5 * doubled_cdf;
+    double x_times_density = x * activation_normal_density(x);
+    *derivative = normal_cdf + x_times_density;
   }
-
-  // Phi(x), the standard normal CDF. It isn't value / x, because that would
-  // divide by zero at x = 0.
-  double normal_cdf = 0.5 * complementary_error_function;
-  // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
-  // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
-  // to a double.
-  const double sqrt_two_pi = 2.5066282746310005;
-  double squared_x = x * x;
-  double exponent = -0.5 * squared_x;
-  double normal_density = exp(exponent) / sqrt_two_pi;
-  // gelu'(x) = Phi(x) + x * phi(x).
-  double x_times_density = x * normal_density;
-  *derivative = normal_cdf + x_times_density;
-  return value;
+  double half_x = 0.5 * x;
+  return half_x * doubled_cdf;
 }
 
 /**
@@ -674,7 +780,7 @@ static inline double igelu(double x) {
 }
 
 /**
- * Calculates the derivative of the GELU(x) function for the given double.
+ * Calculate the derivative of the GELU(x) function for the given double.
  *
  * @param double x
  *   The double value.
@@ -686,6 +792,24 @@ static inline double igelu_derivative(double x) {
   double derivative = 0.0;
   (void)igelu_with_derivative(x, &derivative); // Only the derivative is asked for.
   return derivative;
+}
+
+/**
+ * Calculate the density of the standard normal distribution, exp(-x^2 / 2) / sqrt(2 * pi);
+ * a part of the derivative of GELU.
+ *
+ * @param float x
+ *   The float value.
+ *
+ * @return float
+ *   The density.
+ */
+static inline float activation_normal_densityf(float x) {
+  // ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a float.
+  float sqrt_two_pi = 2.50662827f;
+  float squared_x = x * x;
+  float exponent = -0.5f * squared_x;
+  return expf(exponent) / sqrt_two_pi;
 }
 
 /**
@@ -703,31 +827,17 @@ static inline double igelu_derivative(double x) {
  *   The GELU value.
  */
 static inline float igeluf_with_derivative(float x, float *derivative) {
-  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
-  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
   float root_two = sqrtf(2.0f);
   float scaled_x = -x / root_two;
-  float complementary_error_function = erfcf(scaled_x);
-  float half_x = 0.5f * x;
-  float value = half_x * complementary_error_function;
-  if (derivative == NULL) {
-    return value;
+  // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
+  float doubled_cdf = erfcf(scaled_x);
+  if (derivative != NULL) {
+    float normal_cdf = 0.5f * doubled_cdf;
+    float x_times_density = x * activation_normal_densityf(x);
+    *derivative = normal_cdf + x_times_density;
   }
-
-  // Phi(x), the standard normal CDF. It isn't value / x, because that would
-  // divide by zero at x = 0.
-  float normal_cdf = 0.5f * complementary_error_function;
-  // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
-  // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
-  // to a float.
-  const float sqrt_two_pi = 2.50662827f;
-  float squared_x = x * x;
-  float exponent = -0.5f * squared_x;
-  float normal_density = expf(exponent) / sqrt_two_pi;
-  // gelu'(x) = Phi(x) + x * phi(x).
-  float x_times_density = x * normal_density;
-  *derivative = normal_cdf + x_times_density;
-  return value;
+  float half_x = 0.5f * x;
+  return half_x * doubled_cdf;
 }
 
 /**
@@ -744,7 +854,7 @@ static inline float igeluf(float x) {
 }
 
 /**
- * Calculates the derivative of the GELU(x) function for the given float.
+ * Calculate the derivative of the GELU(x) function for the given float.
  *
  * @param float x
  *   The float value.
@@ -756,6 +866,24 @@ static inline float igeluf_derivative(float x) {
   float derivative = 0.0f;
   (void)igeluf_with_derivative(x, &derivative); // Only the derivative is asked for.
   return derivative;
+}
+
+/**
+ * Calculate the density of the standard normal distribution, exp(-x^2 / 2) / sqrt(2 * pi);
+ * a part of the derivative of GELU.
+ *
+ * @param long double x
+ *   The long double value.
+ *
+ * @return long double
+ *   The density.
+ */
+static inline long double activation_normal_densityl(long double x) {
+  // ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a long double.
+  long double sqrt_two_pi = 2.5066282746310005024157653L;
+  long double squared_x = x * x;
+  long double exponent = -0.5L * squared_x;
+  return expl(exponent) / sqrt_two_pi;
 }
 
 /**
@@ -773,31 +901,17 @@ static inline float igeluf_derivative(float x) {
  *   The GELU value.
  */
 static inline long double igelul_with_derivative(long double x, long double *derivative) {
-  // gelu(x) = x * Phi(x), with Phi(x) = 0.5 * erfc(-x / sqrt(2)); the erfc
-  // form keeps every digit in the left tail, where 1 + erf cancels to 0.
   long double root_two = sqrtl(2.0L);
   long double scaled_x = -x / root_two;
-  long double complementary_error_function = erfcl(scaled_x);
-  long double half_x = 0.5L * x;
-  long double value = half_x * complementary_error_function;
-  if (derivative == NULL) {
-    return value;
+  // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
+  long double doubled_cdf = erfcl(scaled_x);
+  if (derivative != NULL) {
+    long double normal_cdf = 0.5L * doubled_cdf;
+    long double x_times_density = x * activation_normal_densityl(x);
+    *derivative = normal_cdf + x_times_density;
   }
-
-  // Phi(x), the standard normal CDF. It isn't value / x, because that would
-  // divide by zero at x = 0.
-  long double normal_cdf = 0.5L * complementary_error_function;
-  // phi(x), the standard normal density: exp(-x^2 / 2) / sqrt(2 * pi).
-  // ISO C's math.h has no pi, so sqrt(2 * pi) is fixed here, correctly rounded
-  // to a long double.
-  const long double sqrt_two_pi = 2.5066282746310005024157653L;
-  long double squared_x = x * x;
-  long double exponent = -0.5L * squared_x;
-  long double normal_density = expl(exponent) / sqrt_two_pi;
-  // gelu'(x) = Phi(x) + x * phi(x).
-  long double x_times_density = x * normal_density;
-  *derivative = normal_cdf + x_times_density;
-  return value;
+  long double half_x = 0.5L * x;
+  return half_x * doubled_cdf;
 }
 
 /**
@@ -814,7 +928,7 @@ static inline long double igelul(long double x) {
 }
 
 /**
- * Calculates the derivative of the GELU(x) function for the given long double.
+ * Calculate the derivative of the GELU(x) function for the given long double.
  *
  * @param long double x
  *   The long double value.
