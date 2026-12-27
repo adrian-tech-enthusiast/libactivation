@@ -1,52 +1,31 @@
-#include <stdlib.h>
-#include "sigmoid_unit_tests.h"
-#include "tanh_unit_tests.h"
-#include "relu_unit_tests.h"
-#include "softmax_unit_tests.h"
-#include "identity_unit_tests.h"
+/**
+ * @file main.c
+ * @brief Run all unit tests of libactivation.
+ */
+
+#include <stddef.h>
+#include <test.h>
 #include "gelu_unit_tests.h"
+#include "helper_unit_tests.h"
 #include "known_value_unit_tests.h"
-#include "softmax_call_unit_tests.h"
+#include "softmax_unit_tests.h"
 
 /**
- * Main Unit Testing controller function.
+ * The groups of tests, in the order in which they run.
+ */
+static const struct unit_test_group groups[] = {
+  {"the functions of one number", run_known_value_unit_tests},
+  {"GELU and its derivative in one call", run_gelu_unit_tests},
+  {"the functions that softmax and GELU share with other libraries", run_helper_unit_tests},
+  {"softmax", run_softmax_unit_tests},
+};
+
+/**
+ * Run every group.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when all of them pass; otherwise EXIT_FAILURE.
  */
 int main(void) {
-  if (run_sigmoid_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_tanh_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_softmax_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_relu_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_identity_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_gelu_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_known_value_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_softmax_call_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  // Unit tests succeeded.
-  return EXIT_SUCCESS;
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
 }

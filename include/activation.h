@@ -269,18 +269,26 @@ static inline long double itanhl_derivative(long double x) {
  */
 
 /**
- * Tell whether one array begins inside the other one, but not at the same place; a step of
- * isoftmax(). Each result would then be written over a score that is still needed.
+ * Tell whether one array begins inside the other one, but not at the same place.
+ *
+ * A function that writes its results into an array of the caller refuses such a pair, as
+ * isoftmax() does. When the output begins inside the input, a result is written over a
+ * value that is still needed. When the input begins inside the output, each value was read
+ * before, and only the input of the caller is lost.
+ *
+ * It compares the addresses one after the other, because C puts two addresses in an order
+ * only inside one array. So the time grows with the length.
  *
  * @param const double *x
- *   The scores.
+ *   The values that are read. NULL isn't allowed.
  * @param const double *output
- *   The place for the results.
+ *   The place for the results. NULL isn't allowed.
  * @param int len
  *   How many there are of each.
  *
  * @return int
- *   1 when it does, otherwise 0.
+ *   1 when it does; otherwise 0, also for one array in the place of both, and for two that
+ *   stand side by side.
  */
 static inline int activation_arrays_are_shifted(const double *x, const double *output, int len) {
   for (int i = 1; i < len; i++) {
@@ -292,15 +300,19 @@ static inline int activation_arrays_are_shifted(const double *x, const double *o
 }
 
 /**
- * Give the largest of some scores; a step of isoftmax().
+ * Give the largest of some values, or NaN when one of them is NaN.
+ *
+ * So one look at the result tells whether softmax has an answer for them, as in
+ * isoftmax(): it's finite when no value is NaN or +infinity, and at least one isn't
+ * -infinity.
  *
  * @param const double *x
- *   The scores.
+ *   The values. NULL isn't allowed.
  * @param int len
- *   How many there are, at least 1.
+ *   How many there are. Less than 1 isn't allowed.
  *
  * @return double
- *   The largest one; NaN when one of them is NaN.
+ *   The largest one, or NaN.
  */
 static inline double activation_largest_score(const double *x, int len) {
   double largest = x[0];
@@ -394,18 +406,26 @@ static inline double *isoftmax(const double *x, double *output, int len) {
 }
 
 /**
- * Tell whether one array begins inside the other one, but not at the same place; a step of
- * isoftmaxf(). Each result would then be written over a score that is still needed.
+ * Tell whether one array begins inside the other one, but not at the same place.
+ *
+ * A function that writes its results into an array of the caller refuses such a pair, as
+ * isoftmaxf() does. When the output begins inside the input, a result is written over a
+ * value that is still needed. When the input begins inside the output, each value was read
+ * before, and only the input of the caller is lost.
+ *
+ * It compares the addresses one after the other, because C puts two addresses in an order
+ * only inside one array. So the time grows with the length.
  *
  * @param const float *x
- *   The scores.
+ *   The values that are read. NULL isn't allowed.
  * @param const float *output
- *   The place for the results.
+ *   The place for the results. NULL isn't allowed.
  * @param int len
  *   How many there are of each.
  *
  * @return int
- *   1 when it does, otherwise 0.
+ *   1 when it does; otherwise 0, also for one array in the place of both, and for two that
+ *   stand side by side.
  */
 static inline int activation_arrays_are_shiftedf(const float *x, const float *output, int len) {
   for (int i = 1; i < len; i++) {
@@ -417,15 +437,19 @@ static inline int activation_arrays_are_shiftedf(const float *x, const float *ou
 }
 
 /**
- * Give the largest of some scores; a step of isoftmaxf().
+ * Give the largest of some values, or NaN when one of them is NaN.
+ *
+ * So one look at the result tells whether softmax has an answer for them, as in
+ * isoftmaxf(): it's finite when no value is NaN or +infinity, and at least one isn't
+ * -infinity.
  *
  * @param const float *x
- *   The scores.
+ *   The values. NULL isn't allowed.
  * @param int len
- *   How many there are, at least 1.
+ *   How many there are. Less than 1 isn't allowed.
  *
  * @return float
- *   The largest one; NaN when one of them is NaN.
+ *   The largest one, or NaN.
  */
 static inline float activation_largest_scoref(const float *x, int len) {
   float largest = x[0];
@@ -520,18 +544,26 @@ static inline float *isoftmaxf(const float *x, float *output, int len) {
 }
 
 /**
- * Tell whether one array begins inside the other one, but not at the same place; a step of
- * isoftmaxl(). Each result would then be written over a score that is still needed.
+ * Tell whether one array begins inside the other one, but not at the same place.
+ *
+ * A function that writes its results into an array of the caller refuses such a pair, as
+ * isoftmaxl() does. When the output begins inside the input, a result is written over a
+ * value that is still needed. When the input begins inside the output, each value was read
+ * before, and only the input of the caller is lost.
+ *
+ * It compares the addresses one after the other, because C puts two addresses in an order
+ * only inside one array. So the time grows with the length.
  *
  * @param const long double *x
- *   The scores.
+ *   The values that are read. NULL isn't allowed.
  * @param const long double *output
- *   The place for the results.
+ *   The place for the results. NULL isn't allowed.
  * @param int len
  *   How many there are of each.
  *
  * @return int
- *   1 when it does, otherwise 0.
+ *   1 when it does; otherwise 0, also for one array in the place of both, and for two that
+ *   stand side by side.
  */
 static inline int activation_arrays_are_shiftedl(const long double *x, const long double *output, int len) {
   for (int i = 1; i < len; i++) {
@@ -543,15 +575,19 @@ static inline int activation_arrays_are_shiftedl(const long double *x, const lon
 }
 
 /**
- * Give the largest of some scores; a step of isoftmaxl().
+ * Give the largest of some values, or NaN when one of them is NaN.
+ *
+ * So one look at the result tells whether softmax has an answer for them, as in
+ * isoftmaxl(): it's finite when no value is NaN or +infinity, and at least one isn't
+ * -infinity.
  *
  * @param const long double *x
- *   The scores.
+ *   The values. NULL isn't allowed.
  * @param int len
- *   How many there are, at least 1.
+ *   How many there are. Less than 1 isn't allowed.
  *
  * @return long double
- *   The largest one; NaN when one of them is NaN.
+ *   The largest one, or NaN.
  */
 static inline long double activation_largest_scorel(const long double *x, int len) {
   long double largest = x[0];
@@ -807,15 +843,19 @@ static inline double activation_normal_density(double x) {
 }
 
 /**
- * Multiply x by a probability or by a density; a part of igelu_with_derivative().
+ * Multiply a number by a weight, where a weight of 0 leaves the number out.
+ *
+ * The usual product gives NaN for infinity times 0. Here, a weight of 0 gives 0 for every
+ * number, as the end of GELU needs it, and a sum such as that of p * log(p). That holds for
+ * NaN too: a caller that has to notice one looks at the number itself.
  *
  * @param double x
- *   The double value, which may be infinite.
+ *   The number, which may be infinite.
  * @param double factor
- *   The probability or the density at x.
+ *   The weight, such as a probability or a density.
  *
  * @return double
- *   The product. It is 0 where the factor is 0, although infinity times 0 is NaN.
+ *   0 when the weight is 0, otherwise the product.
  */
 static inline double activation_weigh(double x, double factor) {
   return (factor == 0) ? 0 : x * factor;
@@ -896,15 +936,19 @@ static inline float activation_normal_densityf(float x) {
 }
 
 /**
- * Multiply x by a probability or by a density; a part of igeluf_with_derivative().
+ * Multiply a number by a weight, where a weight of 0 leaves the number out.
+ *
+ * The usual product gives NaN for infinity times 0. Here, a weight of 0 gives 0 for every
+ * number, as the end of GELU needs it, and a sum such as that of p * log(p). That holds for
+ * NaN too: a caller that has to notice one looks at the number itself.
  *
  * @param float x
- *   The float value, which may be infinite.
+ *   The number, which may be infinite.
  * @param float factor
- *   The probability or the density at x.
+ *   The weight, such as a probability or a density.
  *
  * @return float
- *   The product. It is 0 where the factor is 0, although infinity times 0 is NaN.
+ *   0 when the weight is 0, otherwise the product.
  */
 static inline float activation_weighf(float x, float factor) {
   return (factor == 0) ? 0 : x * factor;
@@ -985,15 +1029,19 @@ static inline long double activation_normal_densityl(long double x) {
 }
 
 /**
- * Multiply x by a probability or by a density; a part of igelul_with_derivative().
+ * Multiply a number by a weight, where a weight of 0 leaves the number out.
+ *
+ * The usual product gives NaN for infinity times 0. Here, a weight of 0 gives 0 for every
+ * number, as the end of GELU needs it, and a sum such as that of p * log(p). That holds for
+ * NaN too: a caller that has to notice one looks at the number itself.
  *
  * @param long double x
- *   The long double value, which may be infinite.
+ *   The number, which may be infinite.
  * @param long double factor
- *   The probability or the density at x.
+ *   The weight, such as a probability or a density.
  *
  * @return long double
- *   The product. It is 0 where the factor is 0, although infinity times 0 is NaN.
+ *   0 when the weight is 0, otherwise the product.
  */
 static inline long double activation_weighl(long double x, long double factor) {
   return (factor == 0) ? 0 : x * factor;

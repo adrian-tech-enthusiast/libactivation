@@ -13,6 +13,7 @@
 #include <test.h>
 #include "../include/activation.h"
 #include "known_value_unit_tests.h"
+#include "test_precision.h"
 
 /**
  * The room for a check's name: the name of a function and its input.
@@ -143,6 +144,10 @@ static const struct known_value tanh_values[] = {
   {-1.0L, -0.7615941559557648881194583L},
   {5.0L, 0.9999092042625951312109904L},
   {-5.0L, -0.9999092042625951312109904L},
+  {20.0L, 0.9999999999999999915032915L},
+  {-20.0L, -0.9999999999999999915032915L},
+  {400.0L, 1.0L},
+  {-400.0L, -1.0L},
   {7000.0L, 1.0L},
   {-7000.0L, -1.0L},
   {INFINITY, 1.0L},
@@ -160,9 +165,11 @@ static const struct known_value tanh_derivative_values[] = {
   {2.0L, 0.07065082485316446568624766L},
   {-2.0L, 0.07065082485316446568624766L},
   {5.0L, 0.0001815832309438066841297682L},
+  {-5.0L, 0.0001815832309438066841297682L},
   {8.0L, 4.501405975637291672681217e-07L},
   {16.0L, 5.065666219637541984377118e-14L},
   {-16.0L, 5.065666219637541984377118e-14L},
+  {300.0L, 1.060158621201724326535472e-260L},
   {7000.0L, 0.0L},
   {INFINITY, 0.0L},
   {-INFINITY, 0.0L},
@@ -176,6 +183,8 @@ static const struct known_value relu_values[] = {
   {0.0L, 0.0L},
   {2.5L, 2.5L},
   {-2.5L, 0.0L},
+  {1000.0L, 1000.0L},
+  {-1000.0L, 0.0L},
   {0x1p-100L, 0x1p-100L},
   {-0x1p-100L, 0.0L},
   {INFINITY, INFINITY},
@@ -190,6 +199,10 @@ static const struct known_value identity_values[] = {
   {0.0L, 0.0L},
   {2.5L, 2.5L},
   {-2.5L, -2.5L},
+  {1000.0L, 1000.0L},
+  {-1000.0L, -1000.0L},
+  {0x1p-100L, 0x1p-100L},
+  {-0x1p-100L, -0x1p-100L},
   {INFINITY, INFINITY},
   {-INFINITY, -INFINITY},
   {NAN, NAN},
@@ -285,12 +298,15 @@ static int check_known_value(const struct known_function *function, const struct
   long double long_double_result = function->for_long_double(known->x);
   long double double_difference = allowed_difference(known->expected, DBL_EPSILON, function->epsilon_count);
   long double float_difference = allowed_difference(known->expected, (double)FLT_EPSILON, function->epsilon_count);
+  double long_epsilon = long_double_epsilon();
+  long double long_double_difference = allowed_difference(known->expected, long_epsilon, function->epsilon_count);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s(%Lg)", function->name, known->x);  // The room is enough for each name.
+  (void)snprintf(name, sizeof(name), "%s(%Lg) for a double", function->name, known->x);  // The room is enough for each name.
   int failure_count = unit_test_value(name, double_result, (double)known->expected, (double)double_difference);
+  (void)snprintf(name, sizeof(name), "%s(%Lg) for a float", function->name, known->x);  // The same.
   failure_count += unit_test_valuef(name, float_result, (float)known->expected, (float)float_difference);
-  // Valgrind calculates a long double with the digits of a double, so no more are asked for.
-  failure_count += unit_test_valuel(name, long_double_result, known->expected, double_difference);
+  (void)snprintf(name, sizeof(name), "%s(%Lg) for a long double", function->name, known->x);  // The same.
+  failure_count += unit_test_valuel(name, long_double_result, known->expected, long_double_difference);
   return failure_count;
 }
 
