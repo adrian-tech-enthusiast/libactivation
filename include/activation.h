@@ -64,7 +64,7 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs t
  * @return double
  *   The sigmoid value.
  */
-static inline double isigmoid(double x) {
+static inline double activation_sigmoid(double x) {
   return 1 / (1 + exp(-x));
 }
 
@@ -77,7 +77,7 @@ static inline double isigmoid(double x) {
  * @return double
  *   The derivative value of the sigmoid function for the given double.
  */
-static inline double isigmoid_derivative(double x) {
+static inline double activation_sigmoid_derivative(double x) {
   double size = fabs(x);
   double exponential = exp(-size);
   double denominator = 1 + exponential;
@@ -93,7 +93,7 @@ static inline double isigmoid_derivative(double x) {
  * @return float
  *   The sigmoid value.
  */
-static inline float isigmoidf(float x) {
+static inline float activation_sigmoidf(float x) {
   return 1 / (1 + expf(-x));
 }
 
@@ -106,7 +106,7 @@ static inline float isigmoidf(float x) {
  * @return float
  *   The derivative value of the sigmoid function for the given float.
  */
-static inline float isigmoidf_derivative(float x) {
+static inline float activation_sigmoid_derivativef(float x) {
   float size = fabsf(x);
   float exponential = expf(-size);
   float denominator = 1 + exponential;
@@ -122,7 +122,7 @@ static inline float isigmoidf_derivative(float x) {
  * @return long double
  *   The sigmoid value.
  */
-static inline long double isigmoidl(long double x) {
+static inline long double activation_sigmoidl(long double x) {
   return 1 / (1 + expl(-x));
 }
 
@@ -135,7 +135,7 @@ static inline long double isigmoidl(long double x) {
  * @return long double
  *   The derivative value of the sigmoid function for the given long double.
  */
-static inline long double isigmoidl_derivative(long double x) {
+static inline long double activation_sigmoid_derivativel(long double x) {
   long double size = fabsl(x);
   long double exponential = expl(-size);
   long double denominator = 1 + exponential;
@@ -174,7 +174,7 @@ static inline long double isigmoidl_derivative(long double x) {
  * @return double
  *   The tanh value.
  */
-static inline double itanh(double x) {
+static inline double activation_tanh(double x) {
   return tanh(x);
 }
 
@@ -187,8 +187,8 @@ static inline double itanh(double x) {
  * @return double
  *   The derivative value of the tanh function for the given double.
  */
-static inline double itanh_derivative(double x) {
-  return 4 * isigmoid_derivative(2 * x);
+static inline double activation_tanh_derivative(double x) {
+  return 4 * activation_sigmoid_derivative(2 * x);
 }
 
 /**
@@ -200,7 +200,7 @@ static inline double itanh_derivative(double x) {
  * @return float
  *   The tanh value.
  */
-static inline float itanhf(float x) {
+static inline float activation_tanhf(float x) {
   return tanhf(x);
 }
 
@@ -213,8 +213,8 @@ static inline float itanhf(float x) {
  * @return float
  *   The derivative value of the tanh function for the given float.
  */
-static inline float itanhf_derivative(float x) {
-  return 4 * isigmoidf_derivative(2 * x);
+static inline float activation_tanh_derivativef(float x) {
+  return 4 * activation_sigmoid_derivativef(2 * x);
 }
 
 /**
@@ -226,7 +226,7 @@ static inline float itanhf_derivative(float x) {
  * @return long double
  *   The tanh value.
  */
-static inline long double itanhl(long double x) {
+static inline long double activation_tanhl(long double x) {
   return tanhl(x);
 }
 
@@ -239,8 +239,8 @@ static inline long double itanhl(long double x) {
  * @return long double
  *   The derivative value of the tanh function for the given long double.
  */
-static inline long double itanhl_derivative(long double x) {
-  return 4 * isigmoidl_derivative(2 * x);
+static inline long double activation_tanh_derivativel(long double x) {
+  return 4 * activation_sigmoid_derivativel(2 * x);
 }
 
 /**
@@ -265,7 +265,7 @@ static inline long double itanhl_derivative(long double x) {
  * Tell whether one array begins inside the other one, but not at the same place.
  *
  * A function that writes its results into an array of the caller refuses such a pair, as
- * isoftmax() does. When the output begins inside the input, a result is written over a
+ * activation_softmax() does. When the output begins inside the input, a result is written over a
  * value that is still needed. When the input begins inside the output, each value was read
  * before, and only the input of the caller is lost.
  *
@@ -296,7 +296,7 @@ static inline int activation_arrays_are_shifted(const double *x, const double *o
  * Give the largest of some values, or NaN when one of them is NaN.
  *
  * So one look at the result tells whether softmax has an answer for them, as in
- * isoftmax(): it's finite when no value is NaN or +infinity, and at least one isn't
+ * activation_softmax(): it's finite when no value is NaN or +infinity, and at least one isn't
  * -infinity.
  *
  * @param const double *x
@@ -319,7 +319,7 @@ static inline double activation_largest_score(const double *x, int len) {
 }
 
 /**
- * Write the exponential of each score, less the largest one; a step of isoftmax(). It isn't
+ * Write the exponential of each score, less the largest one; a step of activation_softmax(). It isn't
  * for callers, and it can change in each version.
  *
  * Without that difference, exp() overflows for a large score. With it, no exponential is
@@ -337,7 +337,7 @@ static inline double activation_largest_score(const double *x, int len) {
  * @return double
  *   The sum of the exponentials.
  */
-static inline double activation_write_exponentials(const double *x, double largest, double *output, int len) {
+static inline double activation_internal_write_exponentials(const double *x, double largest, double *output, int len) {
   double sum = 0.0;
   for (int i = 0; i < len; i++) {
     output[i] = exp(x[i] - largest);
@@ -347,7 +347,7 @@ static inline double activation_write_exponentials(const double *x, double large
 }
 
 /**
- * Divide each value by their sum, so that they add up to 1; a step of isoftmax(). It isn't
+ * Divide each value by their sum, so that they add up to 1; a step of activation_softmax(). It isn't
  * for callers, and it can change in each version.
  *
  * @param double *output
@@ -357,7 +357,7 @@ static inline double activation_write_exponentials(const double *x, double large
  * @param double sum
  *   Their sum.
  */
-static inline void activation_divide_by_sum(double *output, int len, double sum) {
+static inline void activation_internal_divide_by_sum(double *output, int len, double sum) {
   for (int i = 0; i < len; i++) {
     output[i] /= sum;
   }
@@ -382,7 +382,7 @@ static inline void activation_divide_by_sum(double *output, int len, double sum)
  * @return double*
  *   The output result vector; NULL when the call is refused.
  */
-static inline double *isoftmax(const double *x, double *output, int len) {
+static inline double *activation_softmax(const double *x, double *output, int len) {
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
@@ -393,8 +393,8 @@ static inline double *isoftmax(const double *x, double *output, int len) {
   if (!isfinite(largest)) {
     return NULL;
   }
-  double sum = activation_write_exponentials(x, largest, output, len);
-  activation_divide_by_sum(output, len, sum);
+  double sum = activation_internal_write_exponentials(x, largest, output, len);
+  activation_internal_divide_by_sum(output, len, sum);
   return output;
 }
 
@@ -402,7 +402,7 @@ static inline double *isoftmax(const double *x, double *output, int len) {
  * Tell whether one array begins inside the other one, but not at the same place.
  *
  * A function that writes its results into an array of the caller refuses such a pair, as
- * isoftmaxf() does. When the output begins inside the input, a result is written over a
+ * activation_softmaxf() does. When the output begins inside the input, a result is written over a
  * value that is still needed. When the input begins inside the output, each value was read
  * before, and only the input of the caller is lost.
  *
@@ -433,7 +433,7 @@ static inline int activation_arrays_are_shiftedf(const float *x, const float *ou
  * Give the largest of some values, or NaN when one of them is NaN.
  *
  * So one look at the result tells whether softmax has an answer for them, as in
- * isoftmaxf(): it's finite when no value is NaN or +infinity, and at least one isn't
+ * activation_softmaxf(): it's finite when no value is NaN or +infinity, and at least one isn't
  * -infinity.
  *
  * @param const float *x
@@ -456,7 +456,7 @@ static inline float activation_largest_scoref(const float *x, int len) {
 }
 
 /**
- * Write the exponential of each score, less the largest one; a step of isoftmaxf(). It isn't
+ * Write the exponential of each score, less the largest one; a step of activation_softmaxf(). It isn't
  * for callers, and it can change in each version.
  *
  * Without that difference, expf() overflows for a large score. With it, no exponential is
@@ -474,7 +474,7 @@ static inline float activation_largest_scoref(const float *x, int len) {
  * @return double
  *   The sum of the exponentials. A float would lose too much of it for a million scores.
  */
-static inline double activation_write_exponentialsf(const float *x, float largest, float *output, int len) {
+static inline double activation_internal_write_exponentialsf(const float *x, float largest, float *output, int len) {
   double sum = 0.0;
   for (int i = 0; i < len; i++) {
     output[i] = expf(x[i] - largest);
@@ -484,7 +484,7 @@ static inline double activation_write_exponentialsf(const float *x, float larges
 }
 
 /**
- * Divide each value by their sum, so that they add up to 1; a step of isoftmaxf(). It isn't
+ * Divide each value by their sum, so that they add up to 1; a step of activation_softmaxf(). It isn't
  * for callers, and it can change in each version.
  *
  * @param float *output
@@ -494,7 +494,7 @@ static inline double activation_write_exponentialsf(const float *x, float larges
  * @param double sum
  *   Their sum.
  */
-static inline void activation_divide_by_sumf(float *output, int len, double sum) {
+static inline void activation_internal_divide_by_sumf(float *output, int len, double sum) {
   for (int i = 0; i < len; i++) {
     double share = (double)output[i] / sum;
     output[i] = (float)share;
@@ -520,7 +520,7 @@ static inline void activation_divide_by_sumf(float *output, int len, double sum)
  * @return float*
  *   The output result vector; NULL when the call is refused.
  */
-static inline float *isoftmaxf(const float *x, float *output, int len) {
+static inline float *activation_softmaxf(const float *x, float *output, int len) {
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
@@ -531,8 +531,8 @@ static inline float *isoftmaxf(const float *x, float *output, int len) {
   if (!isfinite(largest)) {
     return NULL;
   }
-  double sum = activation_write_exponentialsf(x, largest, output, len);
-  activation_divide_by_sumf(output, len, sum);
+  double sum = activation_internal_write_exponentialsf(x, largest, output, len);
+  activation_internal_divide_by_sumf(output, len, sum);
   return output;
 }
 
@@ -540,7 +540,7 @@ static inline float *isoftmaxf(const float *x, float *output, int len) {
  * Tell whether one array begins inside the other one, but not at the same place.
  *
  * A function that writes its results into an array of the caller refuses such a pair, as
- * isoftmaxl() does. When the output begins inside the input, a result is written over a
+ * activation_softmaxl() does. When the output begins inside the input, a result is written over a
  * value that is still needed. When the input begins inside the output, each value was read
  * before, and only the input of the caller is lost.
  *
@@ -571,7 +571,7 @@ static inline int activation_arrays_are_shiftedl(const long double *x, const lon
  * Give the largest of some values, or NaN when one of them is NaN.
  *
  * So one look at the result tells whether softmax has an answer for them, as in
- * isoftmaxl(): it's finite when no value is NaN or +infinity, and at least one isn't
+ * activation_softmaxl(): it's finite when no value is NaN or +infinity, and at least one isn't
  * -infinity.
  *
  * @param const long double *x
@@ -594,7 +594,7 @@ static inline long double activation_largest_scorel(const long double *x, int le
 }
 
 /**
- * Write the exponential of each score, less the largest one; a step of isoftmaxl(). It isn't
+ * Write the exponential of each score, less the largest one; a step of activation_softmaxl(). It isn't
  * for callers, and it can change in each version.
  *
  * Without that difference, expl() overflows for a large score. With it, no exponential is
@@ -612,7 +612,7 @@ static inline long double activation_largest_scorel(const long double *x, int le
  * @return long double
  *   The sum of the exponentials.
  */
-static inline long double activation_write_exponentialsl(const long double *x, long double largest, long double *output, int len) {
+static inline long double activation_internal_write_exponentialsl(const long double *x, long double largest, long double *output, int len) {
   long double sum = 0.0L;
   for (int i = 0; i < len; i++) {
     output[i] = expl(x[i] - largest);
@@ -622,7 +622,7 @@ static inline long double activation_write_exponentialsl(const long double *x, l
 }
 
 /**
- * Divide each value by their sum, so that they add up to 1; a step of isoftmaxl(). It isn't
+ * Divide each value by their sum, so that they add up to 1; a step of activation_softmaxl(). It isn't
  * for callers, and it can change in each version.
  *
  * @param long double *output
@@ -632,7 +632,7 @@ static inline long double activation_write_exponentialsl(const long double *x, l
  * @param long double sum
  *   Their sum.
  */
-static inline void activation_divide_by_suml(long double *output, int len, long double sum) {
+static inline void activation_internal_divide_by_suml(long double *output, int len, long double sum) {
   for (int i = 0; i < len; i++) {
     output[i] /= sum;
   }
@@ -657,7 +657,7 @@ static inline void activation_divide_by_suml(long double *output, int len, long 
  * @return long double*
  *   The output result vector; NULL when the call is refused.
  */
-static inline long double *isoftmaxl(const long double *x, long double *output, int len) {
+static inline long double *activation_softmaxl(const long double *x, long double *output, int len) {
   if (x == NULL || output == NULL || len < 1) {
     return NULL;
   }
@@ -671,8 +671,8 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
   if (is_finite == 0) {
     return NULL;
   }
-  long double sum = activation_write_exponentialsl(x, largest, output, len);
-  activation_divide_by_suml(output, len, sum);
+  long double sum = activation_internal_write_exponentialsl(x, largest, output, len);
+  activation_internal_divide_by_suml(output, len, sum);
   return output;
 }
 
@@ -699,7 +699,7 @@ static inline long double *isoftmaxl(const long double *x, long double *output, 
  * @return double
  *   The ReLU value.
  */
-static inline double irelu(double x) {
+static inline double activation_relu(double x) {
   // NaN isn't below 0, so it is given back.
   return (x <= 0) ? 0 : x;
 }
@@ -713,7 +713,7 @@ static inline double irelu(double x) {
  * @return float
  *   The ReLU value.
  */
-static inline float ireluf(float x) {
+static inline float activation_reluf(float x) {
   // NaN isn't below 0, so it is given back.
   return (x <= 0) ? 0 : x;
 }
@@ -727,7 +727,7 @@ static inline float ireluf(float x) {
  * @return long double
  *   The ReLU value.
  */
-static inline long double irelul(long double x) {
+static inline long double activation_relul(long double x) {
   // NaN isn't below 0, so it is given back.
   return (x <= 0) ? 0 : x;
 }
@@ -750,7 +750,7 @@ static inline long double irelul(long double x) {
  * @return double
  *   The identity value.
  */
-static inline double identity(double x) {
+static inline double activation_identity(double x) {
   return x;
 }
 
@@ -763,7 +763,7 @@ static inline double identity(double x) {
  * @return float
  *   The identity value.
  */
-static inline float identityf(float x) {
+static inline float activation_identityf(float x) {
   return x;
 }
 
@@ -776,7 +776,7 @@ static inline float identityf(float x) {
  * @return long double
  *   The identity value.
  */
-static inline long double identityl(long double x) {
+static inline long double activation_identityl(long double x) {
   return x;
 }
 
@@ -823,7 +823,7 @@ static inline long double identityl(long double x) {
  * @return double
  *   The density.
  */
-static inline double activation_normal_density(double x) {
+static inline double activation_internal_normal_density(double x) {
   // ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a double.
   double sqrt_two_pi = 2.5066282746310005;
   double squared_x = x * x;
@@ -857,7 +857,7 @@ static inline double activation_weigh(double x, double factor) {
  * Calculate the GELU(x) value for a double, and its derivative there.
  *
  * Both need the same erfc(), which takes most of the time, and this function calls it once.
- * The results are those of igelu() and igelu_derivative().
+ * The results are those of activation_gelu() and activation_gelu_derivative().
  *
  * @param double x
  *   The double value.
@@ -867,14 +867,14 @@ static inline double activation_weigh(double x, double factor) {
  * @return double
  *   The GELU value.
  */
-static inline double igelu_with_derivative(double x, double *derivative) {
+static inline double activation_gelu_with_derivative(double x, double *derivative) {
   double root_two = sqrt(2.0);
   double scaled_x = -x / root_two;
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   double doubled_cdf = erfc(scaled_x);
   if (derivative != NULL) {
     double normal_cdf = 0.5 * doubled_cdf;
-    double normal_density = activation_normal_density(x);
+    double normal_density = activation_internal_normal_density(x);
     *derivative = normal_cdf + activation_weigh(x, normal_density);
   }
   double half_x = 0.5 * x;
@@ -890,8 +890,8 @@ static inline double igelu_with_derivative(double x, double *derivative) {
  * @return double
  *   The GELU value.
  */
-static inline double igelu(double x) {
-  return igelu_with_derivative(x, NULL);
+static inline double activation_gelu(double x) {
+  return activation_gelu_with_derivative(x, NULL);
 }
 
 /**
@@ -903,9 +903,9 @@ static inline double igelu(double x) {
  * @return double
  *   The derivative value of the GELU function for the given double.
  */
-static inline double igelu_derivative(double x) {
+static inline double activation_gelu_derivative(double x) {
   double derivative = 0.0;
-  (void)igelu_with_derivative(x, &derivative); // Only the derivative is asked for.
+  (void)activation_gelu_with_derivative(x, &derivative); // Only the derivative is asked for.
   return derivative;
 }
 
@@ -919,7 +919,7 @@ static inline double igelu_derivative(double x) {
  * @return float
  *   The density.
  */
-static inline float activation_normal_densityf(float x) {
+static inline float activation_internal_normal_densityf(float x) {
   // ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a float.
   float sqrt_two_pi = 2.50662827f;
   float squared_x = x * x;
@@ -953,7 +953,7 @@ static inline float activation_weighf(float x, float factor) {
  * Calculate the GELU(x) value for a float, and its derivative there.
  *
  * Both need the same erfc(), which takes most of the time, and this function calls it once.
- * The results are those of igeluf() and igeluf_derivative().
+ * The results are those of activation_geluf() and activation_gelu_derivativef().
  *
  * @param float x
  *   The float value.
@@ -963,14 +963,14 @@ static inline float activation_weighf(float x, float factor) {
  * @return float
  *   The GELU value.
  */
-static inline float igeluf_with_derivative(float x, float *derivative) {
+static inline float activation_gelu_with_derivativef(float x, float *derivative) {
   float root_two = sqrtf(2.0f);
   float scaled_x = -x / root_two;
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   float doubled_cdf = erfcf(scaled_x);
   if (derivative != NULL) {
     float normal_cdf = 0.5f * doubled_cdf;
-    float normal_density = activation_normal_densityf(x);
+    float normal_density = activation_internal_normal_densityf(x);
     *derivative = normal_cdf + activation_weighf(x, normal_density);
   }
   float half_x = 0.5f * x;
@@ -986,8 +986,8 @@ static inline float igeluf_with_derivative(float x, float *derivative) {
  * @return float
  *   The GELU value.
  */
-static inline float igeluf(float x) {
-  return igeluf_with_derivative(x, NULL);
+static inline float activation_geluf(float x) {
+  return activation_gelu_with_derivativef(x, NULL);
 }
 
 /**
@@ -999,9 +999,9 @@ static inline float igeluf(float x) {
  * @return float
  *   The derivative value of the GELU function for the given float.
  */
-static inline float igeluf_derivative(float x) {
+static inline float activation_gelu_derivativef(float x) {
   float derivative = 0.0f;
-  (void)igeluf_with_derivative(x, &derivative); // Only the derivative is asked for.
+  (void)activation_gelu_with_derivativef(x, &derivative); // Only the derivative is asked for.
   return derivative;
 }
 
@@ -1015,7 +1015,7 @@ static inline float igeluf_derivative(float x) {
  * @return long double
  *   The density.
  */
-static inline long double activation_normal_densityl(long double x) {
+static inline long double activation_internal_normal_densityl(long double x) {
   // ISO C's math.h has no pi, so sqrt(2 * pi) stands here. Its digits are enough for a long
   // double with the 64 bits of x86, and for one with 113 bits.
   long double sqrt_two_pi = 2.50662827463100050241576528481104525301L;
@@ -1050,7 +1050,7 @@ static inline long double activation_weighl(long double x, long double factor) {
  * Calculate the GELU(x) value for a long double, and its derivative there.
  *
  * Both need the same erfc(), which takes most of the time, and this function calls it once.
- * The results are those of igelul() and igelul_derivative().
+ * The results are those of activation_gelul() and activation_gelu_derivativel().
  *
  * @param long double x
  *   The long double value.
@@ -1060,14 +1060,14 @@ static inline long double activation_weighl(long double x, long double factor) {
  * @return long double
  *   The GELU value.
  */
-static inline long double igelul_with_derivative(long double x, long double *derivative) {
+static inline long double activation_gelu_with_derivativel(long double x, long double *derivative) {
   long double root_two = sqrtl(2.0L);
   long double scaled_x = -x / root_two;
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   long double doubled_cdf = erfcl(scaled_x);
   if (derivative != NULL) {
     long double normal_cdf = 0.5L * doubled_cdf;
-    long double normal_density = activation_normal_densityl(x);
+    long double normal_density = activation_internal_normal_densityl(x);
     *derivative = normal_cdf + activation_weighl(x, normal_density);
   }
   long double half_x = 0.5L * x;
@@ -1083,8 +1083,8 @@ static inline long double igelul_with_derivative(long double x, long double *der
  * @return long double
  *   The GELU value.
  */
-static inline long double igelul(long double x) {
-  return igelul_with_derivative(x, NULL);
+static inline long double activation_gelul(long double x) {
+  return activation_gelu_with_derivativel(x, NULL);
 }
 
 /**
@@ -1096,9 +1096,9 @@ static inline long double igelul(long double x) {
  * @return long double
  *   The derivative value of the GELU function for the given long double.
  */
-static inline long double igelul_derivative(long double x) {
+static inline long double activation_gelu_derivativel(long double x) {
   long double derivative = 0.0L;
-  (void)igelul_with_derivative(x, &derivative); // Only the derivative is asked for.
+  (void)activation_gelu_with_derivativel(x, &derivative); // Only the derivative is asked for.
   return derivative;
 }
 

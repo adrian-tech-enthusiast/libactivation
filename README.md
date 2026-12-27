@@ -12,12 +12,13 @@ place each function's code where it is called.
 ## Features
 
 - **Three precisions:** each function comes for `double`, for `float` with the suffix `f`, and for
-  `long double` with the suffix `l`: `isigmoid()`, `isigmoidf()` and `isigmoidl()`. In a longer
-  name, the suffix stands behind the function: `isigmoidf_derivative()`, `igeluf_with_derivative()`.
-- **Derivatives for training:** sigmoid, tanh and GELU have theirs, such as `isigmoid_derivative()`.
-  `igelu_with_derivative()` gives the GELU and its derivative together, in about 40 % less time.
-  ReLU and softmax need no function: the derivative of ReLU is 1 above 0 and 0 below it, and with
-  the cross-entropy as the loss, the gradient of a score is its probability less its target.
+  `long double` with the suffix `l`: `activation_sigmoid()`, `activation_sigmoidf()` and
+  `activation_sigmoidl()`.
+- **Derivatives for training:** sigmoid, tanh and GELU have theirs, such as
+  `activation_sigmoid_derivative()`. `activation_gelu_with_derivative()` gives the GELU and its
+  derivative together, in about 40 % less time. ReLU and softmax need no function: the derivative of
+  ReLU is 1 above 0 and 0 below it, and with the cross-entropy as the loss, the gradient of a score
+  is its probability less its target.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
 - **Nothing to link but the math library:** no library file, no global state, no allocation.
 
@@ -25,11 +26,11 @@ place each function's code where it is called.
 
 | Source | What the library takes from it | Where |
 |---|---|---|
-| Ian Goodfellow, Yoshua Bengio and Aaron Courville, [Deep Learning](https://www.deeplearningbook.org) (MIT Press, 2016), section 3.10, equations 3.30 and 3.34 | sigmoid and its derivative | `isigmoid()`, `isigmoid_derivative()` |
-| the same, [section 6.3.2](https://www.deeplearningbook.org/contents/mlp.html), equation 6.39 | tanh as an activation function | `itanh()` |
-| the same, section 6.2.2.3, equations 6.29 and 6.33 | softmax, in the form that stays finite | `isoftmax()` |
-| Vinod Nair and Geoffrey E. Hinton, [Rectified Linear Units Improve Restricted Boltzmann Machines](https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf) (ICML, 2010), section 4 | ReLU, max(0, x) | `irelu()` |
-| Dan Hendrycks and Kevin Gimpel, [Gaussian Error Linear Units (GELUs)](https://arxiv.org/abs/1606.08415) (2016), section 2 | GELU, in its exact form | `igelu()` |
+| Ian Goodfellow, Yoshua Bengio and Aaron Courville, [Deep Learning](https://www.deeplearningbook.org) (MIT Press, 2016), section 3.10, equations 3.30 and 3.34 | sigmoid and its derivative | `activation_sigmoid()`, `activation_sigmoid_derivative()` |
+| the same, [section 6.3.2](https://www.deeplearningbook.org/contents/mlp.html), equation 6.39 | tanh as an activation function | `activation_tanh()` |
+| the same, section 6.2.2.3, equations 6.29 and 6.33 | softmax, in the form that stays finite | `activation_softmax()` |
+| Vinod Nair and Geoffrey E. Hinton, [Rectified Linear Units Improve Restricted Boltzmann Machines](https://www.cs.toronto.edu/~fritz/absps/reluICML.pdf) (ICML, 2010), section 4 | ReLU, max(0, x) | `activation_relu()` |
+| Dan Hendrycks and Kevin Gimpel, [Gaussian Error Linear Units (GELUs)](https://arxiv.org/abs/1606.08415) (2016), section 2 | GELU, in its exact form | `activation_gelu()` |
 
 What is different:
 
@@ -38,8 +39,8 @@ What is different:
   place of `erf()`, which keeps the digits of large negative inputs.
 - **ReLU:** the paper adds noise to its units in a part of the training. This one is the function
   without noise.
-- **tanh:** the book gives it as 2 sigmoid(2x) - 1, which loses the digits of a small x. `itanh()`
-  calls the `tanh()` of the C library.
+- **tanh:** the book gives it as 2 sigmoid(2x) - 1, which loses the digits of a small x.
+  `activation_tanh()` calls the `tanh()` of the C library.
 - **The derivatives of tanh and GELU** aren't in these sources. They come from the usual rules of
   calculus.
 
@@ -69,10 +70,10 @@ sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactiva
 
 int main(void) {
   double input = -0.5;
-  printf("sigmoid: %f\n", isigmoid(input));
-  printf("tanh:    %f\n", itanh(input));
-  printf("ReLU:    %f\n", irelu(input));
-  printf("GELU:    %f\n", igelu(input));
+  printf("sigmoid: %f\n", activation_sigmoid(input));
+  printf("tanh:    %f\n", activation_tanh(input));
+  printf("ReLU:    %f\n", activation_relu(input));
+  printf("GELU:    %f\n", activation_gelu(input));
   return 0;
 }
 ```
@@ -102,7 +103,7 @@ the array of the scores. It returns NULL, and writes nothing, when there is no a
 int main(void) {
   const double scores[] = {1.0, 2.0, 3.0};
   double probabilities[3];
-  if (isoftmax(scores, probabilities, 3) == NULL) {
+  if (activation_softmax(scores, probabilities, 3) == NULL) {
     return 1;
   }
   printf("%f %f %f\n", probabilities[0], probabilities[1], probabilities[2]);
@@ -126,23 +127,37 @@ Each function is described in [`include/activation.h`](include/activation.h). Th
 
 | Function | What it does |
 |---|---|
-| `double isigmoid(double x)`, `double isigmoid_derivative(double x)` | sigmoid, 1 / (1 + e^-x) |
-| `double itanh(double x)`, `double itanh_derivative(double x)` | the hyperbolic tangent |
-| `double igelu(double x)`, `double igelu_derivative(double x)` | GELU, x times the normal distribution's probability below x |
-| `double igelu_with_derivative(double x, double *derivative)` | GELU, and its derivative in `*derivative`; NULL leaves the derivative out |
-| `double irelu(double x)` | ReLU: x when it is positive, otherwise 0 |
-| `double identity(double x)` | x itself |
-| `double *isoftmax(const double *x, double *output, int len)` | softmax of `len` scores into `output` |
+| `double activation_sigmoid(double x)`, `double activation_sigmoid_derivative(double x)` | sigmoid, 1 / (1 + e^-x) |
+| `double activation_tanh(double x)`, `double activation_tanh_derivative(double x)` | the hyperbolic tangent |
+| `double activation_gelu(double x)`, `double activation_gelu_derivative(double x)` | GELU, x times the normal distribution's probability below x |
+| `double activation_gelu_with_derivative(double x, double *derivative)` | GELU, and its derivative in `*derivative`; NULL leaves the derivative out |
+| `double activation_relu(double x)` | ReLU: x when it is positive, otherwise 0 |
+| `double activation_identity(double x)` | x itself |
+| `double *activation_softmax(const double *x, double *output, int len)` | softmax of `len` scores into `output` |
 | `double activation_largest_score(const double *x, int len)` | the largest of `len` values, or NaN when one of them is NaN |
 | `int activation_arrays_are_shifted(const double *x, const double *output, int len)` | 1 when one array begins inside the other one, but not at the same place |
 | `double activation_weigh(double x, double factor)` | x times the weight `factor`, and 0 for a weight of 0, also when x is infinite |
 
 The last three are parts of softmax and GELU, for a library that builds on this one, such as a loss
-function. The other functions whose names begin with `activation_` can change in each version.
+function. The functions whose names begin with `activation_internal_` can change in each version.
 
 ## From version 1 to version 2
 
-No name and no argument changes. These calls answer otherwise:
+Every function begins with the name of the library now, and the suffix of the precision stands at
+the end of the name:
+
+| Version 1 | Version 2 |
+|---|---|
+| `isigmoid()`, `isigmoid_derivative()` | `activation_sigmoid()`, `activation_sigmoid_derivative()` |
+| `itanh()`, `itanh_derivative()` | `activation_tanh()`, `activation_tanh_derivative()` |
+| `irelu()` | `activation_relu()` |
+| `identity()` | `activation_identity()` |
+| `igelu()`, `igelu_derivative()`, `igelu_with_derivative()` | `activation_gelu()`, `activation_gelu_derivative()`, `activation_gelu_with_derivative()` |
+| `isoftmax()` | `activation_softmax()` |
+| `isigmoidf_derivative()`, with the suffix in the middle | `activation_sigmoid_derivativef()`, and so on for each `f` and `l` |
+
+No argument changes, and the compiler reports each old name. These calls answer otherwise. The table
+has their old names, which say what to look for in your program:
 
 | Call | Version 1 | Version 2 |
 |---|---|---|
@@ -155,8 +170,8 @@ No name and no argument changes. These calls answer otherwise:
 | `igelu()` so far below 0 that the result is too small for a number, such as `igelu(-40)` | -0 | 0 |
 | `itanh(-0.0)` | 0 | -0 |
 
-So a program that calls `isoftmax()` has to look for NULL now, also when its arrays and its length
-are right. The same holds for the functions with the suffixes `f` and `l`.
+So a program that calls `activation_softmax()` has to look for NULL now, also when its arrays and
+its count are right. The same holds for the functions with the suffixes `f` and `l`.
 
 These functions give other last digits, so numbers that a program has saved don't come out again bit
 for bit:

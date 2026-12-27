@@ -263,14 +263,14 @@ static const struct known_value gelu_derivative_values[] = {
  * Every function.
  */
 static const struct known_function known_functions[] = {
-  {"isigmoid", isigmoid, isigmoidf, isigmoidl, sigmoid_values, sizeof(sigmoid_values) / sizeof(sigmoid_values[0])},
-  {"isigmoid_derivative", isigmoid_derivative, isigmoidf_derivative, isigmoidl_derivative, sigmoid_derivative_values, sizeof(sigmoid_derivative_values) / sizeof(sigmoid_derivative_values[0])},
-  {"itanh", itanh, itanhf, itanhl, tanh_values, sizeof(tanh_values) / sizeof(tanh_values[0])},
-  {"itanh_derivative", itanh_derivative, itanhf_derivative, itanhl_derivative, tanh_derivative_values, sizeof(tanh_derivative_values) / sizeof(tanh_derivative_values[0])},
-  {"irelu", irelu, ireluf, irelul, relu_values, sizeof(relu_values) / sizeof(relu_values[0])},
-  {"identity", identity, identityf, identityl, identity_values, sizeof(identity_values) / sizeof(identity_values[0])},
-  {"igelu", igelu, igeluf, igelul, gelu_values, sizeof(gelu_values) / sizeof(gelu_values[0])},
-  {"igelu_derivative", igelu_derivative, igeluf_derivative, igelul_derivative, gelu_derivative_values, sizeof(gelu_derivative_values) / sizeof(gelu_derivative_values[0])},
+  {"activation_sigmoid", activation_sigmoid, activation_sigmoidf, activation_sigmoidl, sigmoid_values, sizeof(sigmoid_values) / sizeof(sigmoid_values[0])},
+  {"activation_sigmoid_derivative", activation_sigmoid_derivative, activation_sigmoid_derivativef, activation_sigmoid_derivativel, sigmoid_derivative_values, sizeof(sigmoid_derivative_values) / sizeof(sigmoid_derivative_values[0])},
+  {"activation_tanh", activation_tanh, activation_tanhf, activation_tanhl, tanh_values, sizeof(tanh_values) / sizeof(tanh_values[0])},
+  {"activation_tanh_derivative", activation_tanh_derivative, activation_tanh_derivativef, activation_tanh_derivativel, tanh_derivative_values, sizeof(tanh_derivative_values) / sizeof(tanh_derivative_values[0])},
+  {"activation_relu", activation_relu, activation_reluf, activation_relul, relu_values, sizeof(relu_values) / sizeof(relu_values[0])},
+  {"activation_identity", activation_identity, activation_identityf, activation_identityl, identity_values, sizeof(identity_values) / sizeof(identity_values[0])},
+  {"activation_gelu", activation_gelu, activation_geluf, activation_gelul, gelu_values, sizeof(gelu_values) / sizeof(gelu_values[0])},
+  {"activation_gelu_derivative", activation_gelu_derivative, activation_gelu_derivativef, activation_gelu_derivativel, gelu_derivative_values, sizeof(gelu_derivative_values) / sizeof(gelu_derivative_values[0])},
 };
 
 /**
@@ -385,12 +385,12 @@ static const struct sigmoid_ends *find_sigmoid_ends(void) {
  *   The number of failures.
  */
 static int check_sigmoid_ends(void) {
-  double below_one = isigmoid(36.0);
-  double one = isigmoid(37.0);
-  double above_zero = isigmoid(-709.0);
-  double zero = isigmoid(-710.0);
-  int failure_count = unit_test_report("isigmoid()", below_one < 1 && one == 1, "is below 1 for 36, and 1 for 37");
-  return failure_count + unit_test_report("isigmoid()", above_zero > 0 && zero == 0, "is above 0 for -709, and 0 for -710");
+  double below_one = activation_sigmoid(36.0);
+  double one = activation_sigmoid(37.0);
+  double above_zero = activation_sigmoid(-709.0);
+  double zero = activation_sigmoid(-710.0);
+  int failure_count = unit_test_report("activation_sigmoid()", below_one < 1 && one == 1, "is below 1 for 36, and 1 for 37");
+  return failure_count + unit_test_report("activation_sigmoid()", above_zero > 0 && zero == 0, "is above 0 for -709, and 0 for -710");
 }
 
 /**
@@ -400,12 +400,12 @@ static int check_sigmoid_ends(void) {
  *   The number of failures.
  */
 static int check_sigmoidf_ends(void) {
-  float below_one = isigmoidf(16.0f);
-  float one = isigmoidf(17.0f);
-  float above_zero = isigmoidf(-88.0f);
-  float zero = isigmoidf(-89.0f);
-  int failure_count = unit_test_report("isigmoidf()", below_one < 1 && one == 1, "is below 1 for 16, and 1 for 17");
-  return failure_count + unit_test_report("isigmoidf()", above_zero > 0 && zero == 0, "is above 0 for -88, and 0 for -89");
+  float below_one = activation_sigmoidf(16.0f);
+  float one = activation_sigmoidf(17.0f);
+  float above_zero = activation_sigmoidf(-88.0f);
+  float zero = activation_sigmoidf(-89.0f);
+  int failure_count = unit_test_report("activation_sigmoidf()", below_one < 1 && one == 1, "is below 1 for 16, and 1 for 17");
+  return failure_count + unit_test_report("activation_sigmoidf()", above_zero > 0 && zero == 0, "is above 0 for -88, and 0 for -89");
 }
 
 /**
@@ -417,17 +417,17 @@ static int check_sigmoidf_ends(void) {
 static int check_sigmoidl_ends(void) {
   const struct sigmoid_ends *ends = find_sigmoid_ends();
   if (ends == NULL) {
-    return unit_test_report("isigmoidl()", 0, "has a long double whose bits this test knows");
+    return unit_test_report("activation_sigmoidl()", 0, "has a long double whose bits this test knows");
   }
-  long double below_one = isigmoidl(ends->last_below_one);
-  long double one = isigmoidl(ends->last_below_one + 1);
-  long double above_zero = isigmoidl(ends->last_above_zero);
-  long double zero = isigmoidl(ends->last_above_zero - 1);
+  long double below_one = activation_sigmoidl(ends->last_below_one);
+  long double one = activation_sigmoidl(ends->last_below_one + 1);
+  long double above_zero = activation_sigmoidl(ends->last_above_zero);
+  long double zero = activation_sigmoidl(ends->last_above_zero - 1);
   char what[NAME_SIZE];
   (void)snprintf(what, sizeof(what), "is below 1 for %d, and 1 for the next number", ends->last_below_one);  // The room is enough for each number.
-  int failure_count = unit_test_report("isigmoidl()", below_one < 1 && one == 1, what);
+  int failure_count = unit_test_report("activation_sigmoidl()", below_one < 1 && one == 1, what);
   (void)snprintf(what, sizeof(what), "is above 0 for %d, and 0 for the number before", ends->last_above_zero);  // The same.
-  return failure_count + unit_test_report("isigmoidl()", above_zero > 0 && zero == 0, what);
+  return failure_count + unit_test_report("activation_sigmoidl()", above_zero > 0 && zero == 0, what);
 }
 
 /**
@@ -437,11 +437,11 @@ static int check_sigmoidl_ends(void) {
  *   The number of failures.
  */
 static int check_gelu_zero(void) {
-  double value = igelu(-400.0);
-  float valuef = igeluf(-400.0f);
-  long double valuel = igelul(-400.0L);
+  double value = activation_gelu(-400.0);
+  float valuef = activation_geluf(-400.0f);
+  long double valuel = activation_gelul(-400.0L);
   int has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
-  return unit_test_report("igelu(), igeluf() and igelul()", has_sign == 0, "give 0 far below 0, and not -0");
+  return unit_test_report("activation_gelu(), activation_geluf() and activation_gelul()", has_sign == 0, "give 0 far below 0, and not -0");
 }
 
 /**
@@ -451,11 +451,11 @@ static int check_gelu_zero(void) {
  *   The number of failures.
  */
 static int check_tanh_zero(void) {
-  double value = itanh(-0.0);
-  float valuef = itanhf(-0.0f);
-  long double valuel = itanhl(-0.0L);
+  double value = activation_tanh(-0.0);
+  float valuef = activation_tanhf(-0.0f);
+  long double valuel = activation_tanhl(-0.0L);
   int has_sign = signbit(value) && signbit(valuef) && signbit(valuel);
-  return unit_test_report("itanh(), itanhf() and itanhl()", has_sign == 1, "give -0 for -0");
+  return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", has_sign == 1, "give -0 for -0");
 }
 
 /** {@inheritdoc} */

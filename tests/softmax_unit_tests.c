@@ -185,7 +185,7 @@ static const struct softmax_call refused_calls[] = {
 };
 
 /**
- * Call isoftmax().
+ * Call activation_softmax().
  *
  * @param const struct softmax_call *call
  *   The call.
@@ -202,7 +202,7 @@ static int run_softmax(const struct softmax_call *call, long double *room) {
   }
   const double *scores = (call->score_place == MISSING) ? NULL : &values[call->score_place];
   double *output = (call->output_place == MISSING) ? NULL : &values[call->output_place];
-  const double *result = isoftmax(scores, output, call->len);
+  const double *result = activation_softmax(scores, output, call->len);
   for (int i = 0; i < ROOM_SIZE; i++) {
     room[i] = (long double)values[i];
   }
@@ -210,7 +210,7 @@ static int run_softmax(const struct softmax_call *call, long double *room) {
 }
 
 /**
- * Call isoftmaxf().
+ * Call activation_softmaxf().
  *
  * @param const struct softmax_call *call
  *   The call.
@@ -227,7 +227,7 @@ static int run_softmaxf(const struct softmax_call *call, long double *room) {
   }
   const float *scores = (call->score_place == MISSING) ? NULL : &values[call->score_place];
   float *output = (call->output_place == MISSING) ? NULL : &values[call->output_place];
-  const float *result = isoftmaxf(scores, output, call->len);
+  const float *result = activation_softmaxf(scores, output, call->len);
   for (int i = 0; i < ROOM_SIZE; i++) {
     room[i] = (long double)values[i];
   }
@@ -235,7 +235,7 @@ static int run_softmaxf(const struct softmax_call *call, long double *room) {
 }
 
 /**
- * Call isoftmaxl().
+ * Call activation_softmaxl().
  *
  * @param const struct softmax_call *call
  *   The call.
@@ -251,7 +251,7 @@ static int run_softmaxl(const struct softmax_call *call, long double *room) {
   }
   const long double *scores = (call->score_place == MISSING) ? NULL : &room[call->score_place];
   long double *output = (call->output_place == MISSING) ? NULL : &room[call->output_place];
-  const long double *result = isoftmaxl(scores, output, call->len);
+  const long double *result = activation_softmaxl(scores, output, call->len);
   return result == NULL || result != output;
 }
 
@@ -334,12 +334,12 @@ static int check_long_vector(void) {
   for (int i = 0; i < MANY_SCORES; i++) {
     values[i] = (float)(i % 3) / 8.0f;
   }
-  const float *result = isoftmaxf(values, values, MANY_SCORES);
+  const float *result = activation_softmaxf(values, values, MANY_SCORES);
   double sum = 0.0;
   for (int i = 0; i < MANY_SCORES; i++) {
     sum += (double)values[i];
   }
-  int failure_count = unit_test_report("isoftmaxf() of a million scores", result == values, "gives its output back");
+  int failure_count = unit_test_report("activation_softmaxf() of a million scores", result == values, "gives its output back");
   failure_count += unit_test_value("the sum of a million probabilities", sum, 1.0, 1e-6);
   return failure_count;
 }
@@ -348,9 +348,9 @@ static int check_long_vector(void) {
 int run_softmax_unit_tests(void) {
   double long_epsilon = long_double_epsilon();
   const struct softmax_precision precisions[] = {
-    {"isoftmax()", run_softmax, DBL_EPSILON},
-    {"isoftmaxf()", run_softmaxf, (double)FLT_EPSILON},
-    {"isoftmaxl()", run_softmaxl, long_epsilon},
+    {"activation_softmax()", run_softmax, DBL_EPSILON},
+    {"activation_softmaxf()", run_softmaxf, (double)FLT_EPSILON},
+    {"activation_softmaxl()", run_softmaxl, long_epsilon},
   };
   int failure_count = check_long_vector();
   for (size_t i = 0; i < sizeof(precisions) / sizeof(precisions[0]); i++) {

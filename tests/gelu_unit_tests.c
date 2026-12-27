@@ -2,7 +2,7 @@
  * @file gelu_unit_tests.c
  * @brief The tests of the functions that give GELU and its derivative in one call.
  *
- * known_value_unit_tests.c compares igelu() and igelu_derivative() with values that are
+ * known_value_unit_tests.c compares activation_gelu() and activation_gelu_derivative() with values that are
  * known. So it is enough here that the one call gives the same as these two.
  */
 
@@ -91,11 +91,11 @@ static struct gelu_results run_gelu(long double x) {
   double input = (double)x;
   double derivative = (double)UNTOUCHED;
   struct gelu_results results;
-  results.value = igelu_with_derivative(input, &derivative);
+  results.value = activation_gelu_with_derivative(input, &derivative);
   results.derivative = derivative;
-  results.value_alone = igelu_with_derivative(input, NULL);
-  results.expected_value = igelu(input);
-  results.expected_derivative = igelu_derivative(input);
+  results.value_alone = activation_gelu_with_derivative(input, NULL);
+  results.expected_value = activation_gelu(input);
+  results.expected_derivative = activation_gelu_derivative(input);
   return results;
 }
 
@@ -112,11 +112,11 @@ static struct gelu_results run_geluf(long double x) {
   float input = (float)x;
   float derivative = (float)UNTOUCHED;
   struct gelu_results results;
-  results.value = igeluf_with_derivative(input, &derivative);
+  results.value = activation_gelu_with_derivativef(input, &derivative);
   results.derivative = derivative;
-  results.value_alone = igeluf_with_derivative(input, NULL);
-  results.expected_value = igeluf(input);
-  results.expected_derivative = igeluf_derivative(input);
+  results.value_alone = activation_gelu_with_derivativef(input, NULL);
+  results.expected_value = activation_geluf(input);
+  results.expected_derivative = activation_gelu_derivativef(input);
   return results;
 }
 
@@ -132,11 +132,11 @@ static struct gelu_results run_geluf(long double x) {
 static struct gelu_results run_gelul(long double x) {
   long double derivative = UNTOUCHED;
   struct gelu_results results;
-  results.value = igelul_with_derivative(x, &derivative);
+  results.value = activation_gelu_with_derivativel(x, &derivative);
   results.derivative = derivative;
-  results.value_alone = igelul_with_derivative(x, NULL);
-  results.expected_value = igelul(x);
-  results.expected_derivative = igelul_derivative(x);
+  results.value_alone = activation_gelu_with_derivativel(x, NULL);
+  results.expected_value = activation_gelul(x);
+  results.expected_derivative = activation_gelu_derivativel(x);
   return results;
 }
 
@@ -186,8 +186,8 @@ static int check_same_results(const char *name, gelu_runner run) {
 
 /** {@inheritdoc} */
 int run_gelu_unit_tests(void) {
-  int failure_count = check_same_results("igelu_with_derivative()", run_gelu);
-  failure_count += check_same_results("igeluf_with_derivative()", run_geluf);
-  failure_count += check_same_results("igelul_with_derivative()", run_gelul);
+  int failure_count = check_same_results("activation_gelu_with_derivative()", run_gelu);
+  failure_count += check_same_results("activation_gelu_with_derivativef()", run_geluf);
+  failure_count += check_same_results("activation_gelu_with_derivativel()", run_gelul);
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
