@@ -35,6 +35,8 @@ What is different:
   `erf()`, which keeps the digits of large negative inputs.
 - **ReLU:** the paper adds noise to its units in a part of the training. This one is the function without
   noise.
+- **tanh:** the book gives it as 2 sigmoid(2x) - 1, which loses the digits of a small x. `itanh()` calls
+  the `tanh()` of the C library.
 - **The derivatives of tanh and GELU** aren't in these sources. They come from the usual rules of calculus.
 
 ## Requirements
@@ -82,8 +84,12 @@ GELU:    -0.154269
 
 ### Example 2: softmax
 
-Softmax turns scores into probabilities: all are positive, and they add up to 1. It returns NULL,
-and writes nothing, for a NULL array or a length below 1.
+Softmax turns scores into probabilities: none is negative, and they add up to 1. The output may be
+the array of the scores. It returns NULL, and writes nothing, when there is no answer:
+
+- an array is NULL, or the length is below 1;
+- a score is NaN or +infinity, or every score is -infinity;
+- the output begins inside the scores, or the scores inside the output.
 
 ```c
 #include <activation.h>
