@@ -14,7 +14,6 @@
 #include <test.h>
 #include "../include/activation.h"
 #include "softmax_unit_tests.h"
-#include "test_precision.h"
 
 /**
  * The number of values in the room of a call.
@@ -346,7 +345,7 @@ static int check_long_vector(void) {
 
 /** {@inheritdoc} */
 int run_softmax_unit_tests(void) {
-  double long_epsilon = long_double_epsilon();
+  double long_epsilon = unit_test_long_double_epsilon();
   const struct softmax_precision precisions[] = {
     {"activation_softmax()", run_softmax, DBL_EPSILON},
     {"activation_softmaxf()", run_softmaxf, (double)FLT_EPSILON},

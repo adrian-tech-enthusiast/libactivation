@@ -13,7 +13,6 @@
 #include <test.h>
 #include "../include/activation.h"
 #include "known_value_unit_tests.h"
-#include "test_precision.h"
 
 /**
  * The room for a check's name: the name of a function and its input.
@@ -311,7 +310,7 @@ static int check_known_value(const struct known_function *function, const struct
   long double long_double_result = function->for_long_double(known->x);
   long double double_difference = allowed_difference(known, DBL_EPSILON);
   long double float_difference = allowed_difference(known, (double)FLT_EPSILON);
-  double long_epsilon = long_double_epsilon();
+  double long_epsilon = unit_test_long_double_epsilon();
   long double long_double_difference = allowed_difference(known, long_epsilon);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s(%Lg) for a double", function->name, known->x);  // The room is enough for each name.
@@ -367,7 +366,7 @@ static const struct sigmoid_ends known_ends[] = {
  *   The inputs; NULL for a long double that isn't known.
  */
 static const struct sigmoid_ends* find_sigmoid_ends(void) {
-  double epsilon = long_double_epsilon();
+  double epsilon = unit_test_long_double_epsilon();
   int bit_count = (epsilon == DBL_EPSILON) ? DBL_MANT_DIG : LDBL_MANT_DIG;
   for (size_t i = 0; i < sizeof(known_ends) / sizeof(known_ends[0]); i++) {
     if (known_ends[i].bit_count == bit_count) {
