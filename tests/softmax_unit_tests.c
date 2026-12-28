@@ -47,6 +47,16 @@
 #define MANY_SCORES 1000000
 
 /**
+ * The number of scores in the longer calls for double and long double.
+ */
+#define THOUSAND_SCORES 1000
+
+/**
+ * How many scores two arrays have that share only one value.
+ */
+#define FAR_COUNT 100
+
+/**
  * A call of softmax: what the room holds, and where the arrays are in it.
  */
 struct softmax_call {
@@ -343,6 +353,72 @@ static int check_long_vector(void) {
   return failure_count;
 }
 
+/**
+ * Ask for the probabilities of a thousand doubles. Their scores are 0, 1/8 and 2/8 in turns, so
+ * there are three probabilities.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_thousand_scores(void) {
+  static const double expected[] = {0.0008780256444988428685130382981548540778531, 0.0009949334008168669766489046985431737694868, 0.001127407244040149485563243074478684302576};
+  static double values[THOUSAND_SCORES];
+  for (int i = 0; i < THOUSAND_SCORES; i++) {
+    values[i] = (double)(i % 3) / 8.0;
+  }
+  const double *result = activation_softmax(values, values, THOUSAND_SCORES);
+  double sum = 0.0;
+  int right_count = 0;
+  for (int i = 0; i < THOUSAND_SCORES; i++) {
+    sum += values[i];
+    right_count += unit_test_is_close(values[i], expected[i % 3], 1e-16);
+  }
+  int failure_count = unit_test_report("activation_softmax() of a thousand scores", result == values && right_count == THOUSAND_SCORES, "gives each probability");
+  return failure_count + unit_test_value("the sum of a thousand probabilities", sum, 1.0, 1e-13);
+}
+
+/**
+ * Ask for the same probabilities of long doubles.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_thousand_scoresl(void) {
+  static const long double expected[] = {0.0008780256444988428685130382981548540778531L, 0.0009949334008168669766489046985431737694868L, 0.001127407244040149485563243074478684302576L};
+  static long double values[THOUSAND_SCORES];
+  for (int i = 0; i < THOUSAND_SCORES; i++) {
+    values[i] = (long double)(i % 3) / 8.0L;
+  }
+  const long double *result = activation_softmaxl(values, values, THOUSAND_SCORES);
+  long double sum = 0.0L;
+  int right_count = 0;
+  for (int i = 0; i < THOUSAND_SCORES; i++) {
+    sum += values[i];
+    right_count += unit_test_is_closel(values[i], expected[i % 3], 1e-16L);
+  }
+  int failure_count = unit_test_report("activation_softmaxl() of a thousand scores", result == values && right_count == THOUSAND_SCORES, "gives each probability");
+  return failure_count + unit_test_valuel("the sum of a thousand long probabilities", sum, 1.0L, 1e-13L);
+}
+
+/**
+ * Check that two arrays are refused when the last value of one is the first one of the other.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_far_shift(void) {
+  double values[2 * FAR_COUNT] = {0.0};
+  float valuesf[2 * FAR_COUNT] = {0.0F};
+  long double valuesl[2 * FAR_COUNT] = {0.0L};
+  int last = FAR_COUNT - 1;
+  int is_refused = activation_softmax(values, &values[last], FAR_COUNT) == NULL && activation_softmax(&values[last], values, FAR_COUNT) == NULL;
+  int is_refusedf = activation_softmaxf(valuesf, &valuesf[last], FAR_COUNT) == NULL && activation_softmaxf(&valuesf[last], valuesf, FAR_COUNT) == NULL;
+  int is_refusedl = activation_softmaxl(valuesl, &valuesl[last], FAR_COUNT) == NULL && activation_softmaxl(&valuesl[last], valuesl, FAR_COUNT) == NULL;
+  int failure_count = unit_test_report("activation_softmax()", is_refused, "refuses 100 scores that share one value with the results");
+  failure_count += unit_test_report("activation_softmaxf()", is_refusedf, "refuses 100 scores that share one value with the results");
+  return failure_count + unit_test_report("activation_softmaxl()", is_refusedl, "refuses 100 scores that share one value with the results");
+}
+
 /** {@inheritdoc} */
 int run_softmax_unit_tests(void) {
   double long_epsilon = unit_test_long_double_epsilon();
@@ -352,6 +428,9 @@ int run_softmax_unit_tests(void) {
     {"activation_softmaxl()", run_softmaxl, long_epsilon},
   };
   int failure_count = check_long_vector();
+  failure_count += check_thousand_scores();
+  failure_count += check_thousand_scoresl();
+  failure_count += check_far_shift();
   for (size_t i = 0; i < sizeof(precisions) / sizeof(precisions[0]); i++) {
     failure_count += check_results(&precisions[i]);
     failure_count += check_refusals(&precisions[i]);

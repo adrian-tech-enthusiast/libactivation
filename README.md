@@ -20,7 +20,9 @@ place each function's code where it is called.
   ReLU is 1 above 0 and 0 below it, and with the cross-entropy as the loss, the gradient of a score
   is its probability less its target.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
-- **Nothing to link but the math library:** no library file, no global state, no allocation.
+- **Nothing to link but the math library:** no library file, no global state, no allocation. Only
+  the functions of the C library leave a trace: `exp()` and `erfc()` may set `errno` and the
+  floating-point flags when a result is too small for its type.
 
 ## Standards and papers
 
@@ -35,18 +37,21 @@ place each function's code where it is called.
 What is different:
 
 - **GELU:** the paper also has two faster forms, with `tanh()` and with the sigmoid. They give
-  slightly other numbers, and this library has neither. The exact one is computed with `erfc()` in
-  place of `erf()`, which keeps the digits of large negative inputs.
+  slightly other numbers, and this library has neither. The exact one is calculated with `erfc()`
+  in place of `erf()`, which keeps the digits of large negative inputs.
 - **ReLU:** the paper adds noise to its units in a part of the training. This one is the function
   without noise.
-- **tanh:** the book gives it as 2 sigmoid(2x) - 1, which loses the digits of a small x.
-  `activation_tanh()` calls the `tanh()` of the C library.
 - **The derivatives of tanh and GELU** aren't in these sources. They come from the usual rules of
   calculus.
 
 ## Requirements
 
-You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it.
+You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. This
+library comes first, because `activation.h` includes its header:
+
+| Library | Version | What it does here |
+|---|---|---|
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.6.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.6.0) or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
 
 ## Installation
 
@@ -138,26 +143,22 @@ Each function is described in [`include/activation.h`](include/activation.h). Th
 | `double activation_relu(double x)` | ReLU: x when it is positive, otherwise 0 |
 | `double activation_identity(double x)` | x itself |
 | `double* activation_softmax(const double *scores, double *output, int count)` | softmax of `count` scores into `output` |
-| `double activation_largest_score(const double *scores, int count)` | the largest of `count` values, or NaN when one of them is NaN |
-| `int activation_arrays_are_shifted(const double *x, const double *output, int count)` | 1 when one array begins inside the other one, but not at the same place |
-| `double activation_weigh(double x, double weight)` | x times the weight, and 0 for a weight of 0, also when x is infinite |
 
-The last three are parts of softmax and GELU, for a library that builds on this one, such as a loss
-function. The functions whose names begin with `activation_internal_` can change in each version.
+The functions whose names begin with `activation_internal_` can change in each version.
 
 ## How it is built
 
 The library is one header, so a program installs it by copying one file. It has six parts, in this
 order:
 
-| Part | Its functions | What it needs from another part |
+| Part | Its functions | What it needs from another part, or from libnum |
 |---|---|---|
 | identity | `activation_identity()` | nothing |
 | ReLU | `activation_relu()` | nothing |
 | sigmoid | `activation_sigmoid()` and its derivative | nothing |
 | tanh | `activation_tanh()` and its derivative | its derivative is 4 times the one of the sigmoid at 2x |
-| GELU | `activation_gelu_with_derivative()` does the work, and the two others call it | nothing: the density of the normal distribution and `activation_weigh()` are steps of its own |
-| softmax | `activation_softmax()` | nothing: `activation_arrays_are_shifted()`, `activation_largest_score()` and two more are steps of its own |
+| GELU | `activation_gelu_with_derivative()` does the work, and the two others call it | `num_weigh()`, because the usual product of an infinity and 0 is NaN |
+| softmax | `activation_softmax()` | `num_are_shifted()` and `num_largest()` |
 
 This is the way of `activation_softmax()`:
 
@@ -170,6 +171,28 @@ This is the way of `activation_softmax()`:
 
 Each function stands there three times, once for each precision. So a change in one of them belongs
 into the two others too.
+
+## From version 2 to version 3
+
+Three helpers are functions of [libnum](https://github.com/adrian-tech-enthusiast/libnum) now, which
+`activation.h` includes. So a program that calls one of them only changes its name:
+
+| Version 2 | Version 3 |
+|---|---|
+| `activation_weigh()` | `num_weigh()` |
+| `activation_largest_score()` | `num_largest()`, with a `size_t` as the count |
+| `activation_arrays_are_shifted()` | `num_are_shifted()`, with a `size_t` as the count |
+
+The same holds for the functions with the suffixes `f` and `l`. The compiler reports each old name.
+
+`activation_sigmoid()` is calculated in another way below 0, so nearly half of its results for a
+negative x can differ in the last digit. Numbers that a program has saved don't come out again bit
+for bit there. And it no longer gives 0 as long as the right number fits into its type:
+
+| Call | Version 2 | Version 3 |
+|---|---|---|
+| `activation_sigmoid(-720)` | 0, and the flag of an overflow | 2.03e-313 |
+| `activation_sigmoidf(-100)` | 0, and the flag of an overflow | 3.72e-44 |
 
 ## From version 1 to version 2
 

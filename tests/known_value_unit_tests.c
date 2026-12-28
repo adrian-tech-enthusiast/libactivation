@@ -6,12 +6,14 @@
  * have 40, which is more than any long double keeps.
  */
 
+#include <fenv.h>
 #include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <test.h>
 #include "../include/activation.h"
+#include "function_types.h"
 #include "known_value_unit_tests.h"
 
 /**
@@ -20,7 +22,8 @@
 #define NAME_SIZE 64
 
 /**
- * An input, and the result that is right for it. Each input is exact in a float too.
+ * An input, and the result that is right for it. Each input is exact in a float too: the ones
+ * in hexadecimal are the floats next to 0.3, -2.7 and -12.3, whose squares aren't exact in one.
  */
 struct known_value {
 
@@ -62,23 +65,23 @@ struct known_function {
   /**
    * The function for double.
    *
-   * @var double (*for_double)(double).
+   * @var double_function for_double.
    */
-  double (*for_double)(double);
+  double_function for_double;
 
   /**
    * The function for float.
    *
-   * @var float (*for_float)(float).
+   * @var float_function for_float.
    */
-  float (*for_float)(float);
+  float_function for_float;
 
   /**
    * The function for long double.
    *
-   * @var long double (*for_long_double)(long double).
+   * @var long_double_function for_long_double.
    */
-  long double (*for_long_double)(long double);
+  long_double_function for_long_double;
 
   /**
    * The known values.
@@ -108,6 +111,9 @@ static const struct known_value sigmoid_values[] = {
   {-88.0L, 6.054601895401185884531860533810599287732e-39L, 8},
   {-709.0L, 1.216780750623423065516434670348719978488e-308L, 8},
   {400.0L, 1.0L, 0},
+  {0x1.333334p-2L, 0.5744425197258291507096925628128050030536L, 8},
+  {-0x1.59999ap+1L, 0.06297335324328955485942824065079883450805L, 8},
+  {-0x1.89999ap+3L, 4.551722876631510202804927609291651188417e-06L, 8},
   {INFINITY, 1.0L, 0},
   {-INFINITY, 0.0L, 0},
   {NAN, NAN, 0},
@@ -129,6 +135,9 @@ static const struct known_value sigmoid_derivative_values[] = {
   {-30.0L, 9.357622968838423302763293165131387718083e-14L, 8},
   {40.0L, 4.248354255291588959232207025950354801666e-18L, 8},
   {80.0L, 1.804851387845415172312128357350027356021e-35L, 8},
+  {0x1.333334p-2L, 0.2444583112568695377882517397973445404746L, 8},
+  {-0x1.59999ap+1L, 0.05900771002458542776148715319375668156863L, 8},
+  {-0x1.89999ap+3L, 4.551702158450364552174678141309785468099e-06L, 8},
   {INFINITY, 0.0L, 0},
   {-INFINITY, 0.0L, 0},
   {NAN, NAN, 0},
@@ -154,6 +163,9 @@ static const struct known_value tanh_values[] = {
   {-400.0L, -1.0L, 0},
   {7000.0L, 1.0L, 0},
   {-7000.0L, -1.0L, 0},
+  {0x1.333334p-2L, 0.2913126233608735740346586809941611894631L, 8},
+  {-0x1.59999ap+1L, -0.9910074545318576597451624615988462036721L, 8},
+  {-0x1.89999ap+3L, -0.9999999999585632604933054359667816595078L, 8},
   {INFINITY, 1.0L, 0},
   {-INFINITY, -1.0L, 0},
   {NAN, NAN, 0},
@@ -177,6 +189,9 @@ static const struct known_value tanh_derivative_values[] = {
   {20.0L, 1.699341702116635583692882810380141920667e-17L, 8},
   {300.0L, 1.060158621201724326535471778907833080612e-260L, 8},
   {7000.0L, 0.0L, 0},
+  {0x1.333334p-2L, 0.9151369554706058160229280370231930322632L, 8},
+  {-0x1.59999ap+1L, 0.01790422506228807316822394999950830236607L, 8},
+  {-0x1.89999ap+3L, 8.287347901167212468549101892259567867998e-11L, 8},
   {INFINITY, 0.0L, 0},
   {-INFINITY, 0.0L, 0},
   {NAN, NAN, 0},
@@ -233,6 +248,9 @@ static const struct known_value gelu_values[] = {
   {-37.0L, -2.118461352334093424392781242861084612880e-298L, 1369},
   {400.0L, 400.0L, 0},
   {-400.0L, 0.0L, 0},
+  {0x1.333334p-2L, 0.18537343538671312312849139461072404628L, 8},
+  {-0x1.59999ap+1L, -0.009360828091874046654648335038093653401225L, 8},
+  {-0x1.89999ap+3L, -5.57029648903401925520237565107585727458e-34L, 152},
   {INFINITY, INFINITY, 0},
   {-INFINITY, 0.0L, 0},
   {NAN, NAN, 0},
@@ -240,6 +258,9 @@ static const struct known_value gelu_values[] = {
 
 /**
  * Values of the derivative of GELU.
+ *
+ * The square of a whole number is exact here. For another input, the rounding of x * x costs up
+ * to a quarter of x * x epsilons, so 46 pass at -12.3.
  */
 static const struct known_value gelu_derivative_values[] = {
   {0.0L, 0.5L, 0},
@@ -253,6 +274,9 @@ static const struct known_value gelu_derivative_values[] = {
   {-37.0L, -7.838298669418516242529885072748364479338e-297L, 8},
   {400.0L, 1.0L, 0},
   {-400.0L, 0.0L, 0},
+  {0x1.333334p-2L, 0.7323277755109192013568824965205550185713L, 8},
+  {-0x1.59999ap+1L, -0.02466954756725239179755966592293676156842L, 8},
+  {-0x1.89999ap+3L, -6.85088498496286831877062575263116116013e-33L, 46},
   {INFINITY, 1.0L, 0},
   {-INFINITY, 0.0L, 0},
   {NAN, NAN, 0},
@@ -354,9 +378,9 @@ struct sigmoid_ends {
  * under Valgrind, the one of x86, and the one with 113 bits.
  */
 static const struct sigmoid_ends known_ends[] = {
-  {53, 36, -709},
-  {64, 44, -11356},
-  {113, 78, -11356},
+  {53, 36, -745},
+  {64, 44, -11399},
+  {113, 78, -11433},
 };
 
 /**
@@ -380,16 +404,18 @@ static const struct sigmoid_ends* find_sigmoid_ends(void) {
  * Check where the sigmoid of a double is rounded to exactly 1, and where to 0. The known
  * values can't show it: there, a small error passes.
  *
+ * The result is above 0 as long as the smallest double isn't too large for it.
+ *
  * @return int
  *   The number of failures.
  */
 static int check_sigmoid_ends(void) {
   double below_one = activation_sigmoid(36.0);
   double one = activation_sigmoid(37.0);
-  double above_zero = activation_sigmoid(-709.0);
-  double zero = activation_sigmoid(-710.0);
+  double above_zero = activation_sigmoid(-745.0);
+  double zero = activation_sigmoid(-746.0);
   int failure_count = unit_test_report("activation_sigmoid()", below_one < 1 && one == 1, "is below 1 for 36, and 1 for 37");
-  return failure_count + unit_test_report("activation_sigmoid()", above_zero > 0 && zero == 0, "is above 0 for -709, and 0 for -710");
+  return failure_count + unit_test_report("activation_sigmoid()", above_zero > 0 && zero == 0, "is above 0 for -745, and 0 for -746");
 }
 
 /**
@@ -401,10 +427,10 @@ static int check_sigmoid_ends(void) {
 static int check_sigmoidf_ends(void) {
   float below_one = activation_sigmoidf(16.0F);
   float one = activation_sigmoidf(17.0F);
-  float above_zero = activation_sigmoidf(-88.0F);
-  float zero = activation_sigmoidf(-89.0F);
+  float above_zero = activation_sigmoidf(-103.0F);
+  float zero = activation_sigmoidf(-104.0F);
   int failure_count = unit_test_report("activation_sigmoidf()", below_one < 1 && one == 1, "is below 1 for 16, and 1 for 17");
-  return failure_count + unit_test_report("activation_sigmoidf()", above_zero > 0 && zero == 0, "is above 0 for -88, and 0 for -89");
+  return failure_count + unit_test_report("activation_sigmoidf()", above_zero > 0 && zero == 0, "is above 0 for -103, and 0 for -104");
 }
 
 /**
@@ -430,6 +456,40 @@ static int check_sigmoidl_ends(void) {
 }
 
 /**
+ * Check the sigmoid so far below 0 that its results have only a few digits left. The known values
+ * can't show it: a part of such a result is less than the distance to the next number.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_small_sigmoid(void) {
+  double value = activation_sigmoid(-720.0);
+  float valuef = activation_sigmoidf(-100.0F);
+
+  // The distance between two numbers there is 0x1p-1074, and 0x1p-149 for a float.
+  int failure_count = unit_test_value("activation_sigmoid(-720)", value, 2.032230802424293e-313, 0x1p-1073);
+  return failure_count + unit_test_valuef("activation_sigmoidf(-100)", valuef, 3.720075976020836e-44F, 0x1p-148F);
+}
+
+/**
+ * Check that the sigmoid never calculates a number that is too large for its type: a program can
+ * ask its machine to stop there.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_sigmoid_overflow(void) {
+  int is_cleared = (feclearexcept(FE_OVERFLOW) == 0);
+  double value = activation_sigmoid(-1000.0);
+  float valuef = activation_sigmoidf(-1000.0F);
+  long double valuel = activation_sigmoidl(-20000.0L);
+  int has_overflow = (fetestexcept(FE_OVERFLOW) != 0);
+  int are_zero = (value == 0 && valuef == 0 && valuel == 0);
+  int failure_count = unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", are_zero, "give 0 when the result is too small");
+  return failure_count + unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", is_cleared != 0 && has_overflow == 0, "calculate no number that is too large");
+}
+
+/**
  * Check the sign of GELU far below 0: unit_test_value() takes 0 and -0 for the same number.
  *
  * @return int
@@ -441,6 +501,21 @@ static int check_gelu_zero(void) {
   long double valuel = activation_gelul(-400.0L);
   int has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
   return unit_test_report("activation_gelu(), activation_geluf() and activation_gelul()", has_sign == 0, "give 0 far below 0, and not -0");
+}
+
+/**
+ * Check that ReLU gives 0 for -0, and not -0.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_relu_zero(void) {
+  double value = activation_relu(-0.0);
+  float valuef = activation_reluf(-0.0F);
+  long double valuel = activation_relul(-0.0L);
+  int is_zero = (value == 0 && valuef == 0 && valuel == 0);
+  int has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
+  return unit_test_report("activation_relu(), activation_reluf() and activation_relul()", is_zero != 0 && has_sign == 0, "give 0 for -0, and not -0");
 }
 
 /**
@@ -462,7 +537,10 @@ int run_known_value_unit_tests(void) {
   int failure_count = check_sigmoid_ends();
   failure_count += check_sigmoidf_ends();
   failure_count += check_sigmoidl_ends();
+  failure_count += check_small_sigmoid();
+  failure_count += check_sigmoid_overflow();
   failure_count += check_gelu_zero();
+  failure_count += check_relu_zero();
   failure_count += check_tanh_zero();
   for (size_t i = 0; i < sizeof(known_functions) / sizeof(known_functions[0]); i++) {
     for (size_t j = 0; j < known_functions[i].value_count; j++) {
