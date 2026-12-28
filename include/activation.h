@@ -24,6 +24,7 @@
  * @see https://arxiv.org/abs/1606.08415
  *   Hendrycks, D. and Gimpel, K. (2016). Gaussian Error Linear Units (GELUs).
  */
+
 #ifndef ACTIVATION_H
 #define ACTIVATION_H
 
@@ -444,6 +445,7 @@ static inline double activation_weigh(double x, double weight) {
 static inline double activation_gelu_with_derivative(double x, double *derivative) {
   double root_two = sqrt(2.0);
   double scaled_x = -x / root_two;
+
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   double doubled_cdf = erfc(scaled_x);
   if (derivative != NULL) {
@@ -495,9 +497,9 @@ static inline double activation_gelu_derivative(double x) {
  */
 static inline float activation_internal_normal_densityf(float x) {
   // ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a float.
-  float sqrt_two_pi = 2.50662827f;
+  float sqrt_two_pi = 2.50662827F;
   float squared_x = x * x;
-  float exponent = -0.5f * squared_x;
+  float exponent = -0.5F * squared_x;
   return expf(exponent) / sqrt_two_pi;
 }
 
@@ -538,16 +540,17 @@ static inline float activation_weighf(float x, float weight) {
  *   The GELU value.
  */
 static inline float activation_gelu_with_derivativef(float x, float *derivative) {
-  float root_two = sqrtf(2.0f);
+  float root_two = sqrtf(2.0F);
   float scaled_x = -x / root_two;
+
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   float doubled_cdf = erfcf(scaled_x);
   if (derivative != NULL) {
-    float normal_cdf = 0.5f * doubled_cdf;
+    float normal_cdf = 0.5F * doubled_cdf;
     float normal_density = activation_internal_normal_densityf(x);
     *derivative = normal_cdf + activation_weighf(x, normal_density);
   }
-  float half_x = 0.5f * x;
+  float half_x = 0.5F * x;
   return activation_weighf(half_x, doubled_cdf);
 }
 
@@ -574,7 +577,7 @@ static inline float activation_geluf(float x) {
  *   The derivative value of the GELU function for the given float.
  */
 static inline float activation_gelu_derivativef(float x) {
-  float derivative = 0.0f;
+  float derivative = 0.0F;
   (void)activation_gelu_with_derivativef(x, &derivative); // Only the derivative is asked for.
   return derivative;
 }
@@ -637,6 +640,7 @@ static inline long double activation_weighl(long double x, long double weight) {
 static inline long double activation_gelu_with_derivativel(long double x, long double *derivative) {
   long double root_two = sqrtl(2.0L);
   long double scaled_x = -x / root_two;
+
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   long double doubled_cdf = erfcl(scaled_x);
   if (derivative != NULL) {
@@ -1092,9 +1096,10 @@ static inline long double* activation_softmaxl(const long double *scores, long d
     return NULL;
   }
   long double largest = activation_largest_scorel(scores, count);
+
   // Only a finite number less itself is 0. isfinite() would take an infinity for a finite
   // number under Valgrind, which has no long double of its own.
-  int is_finite = largest - largest == 0;
+  int is_finite = (largest - largest == 0);
   if (is_finite == 0) {
     return NULL;
   }

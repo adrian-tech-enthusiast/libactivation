@@ -2,6 +2,7 @@
  * @file shared_function_unit_tests.h
  * @brief The tests of the functions that softmax and GELU share with other libraries.
  */
+
 #ifndef SHARED_FUNCTION_UNIT_TESTS_H
 #define SHARED_FUNCTION_UNIT_TESTS_H
 

@@ -87,11 +87,11 @@ static int check_weights(void) {
     float productf = activation_weighf((float)test->x, (float)test->factor);
     long double productl = activation_weighl(test->x, test->factor);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "activation_weigh() of %Lg and %Lg", test->x, test->factor);  // The room is enough for each case.
+    (void)snprintf(name, sizeof(name), "activation_weigh() of %Lg and %Lg", test->x, test->factor); // The room is enough for each case.
     failure_count += unit_test_value(name, product, (double)test->expected, 0.0);
-    (void)snprintf(name, sizeof(name), "activation_weighf() of %Lg and %Lg", test->x, test->factor);  // The same.
-    failure_count += unit_test_valuef(name, productf, (float)test->expected, 0.0f);
-    (void)snprintf(name, sizeof(name), "activation_weighl() of %Lg and %Lg", test->x, test->factor);  // The same.
+    (void)snprintf(name, sizeof(name), "activation_weighf() of %Lg and %Lg", test->x, test->factor); // The same.
+    failure_count += unit_test_valuef(name, productf, (float)test->expected, 0.0F);
+    (void)snprintf(name, sizeof(name), "activation_weighl() of %Lg and %Lg", test->x, test->factor); // The same.
     failure_count += unit_test_valuel(name, productl, test->expected, 0.0L);
   }
   return failure_count;
@@ -169,11 +169,11 @@ static int check_largest_scores(void) {
     float largestf = activation_largest_scoref(valuesf, test->count);
     long double largestl = activation_largest_scorel(test->values, test->count);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "activation_largest_score(), %s", test->name);  // The room is enough for each case.
+    (void)snprintf(name, sizeof(name), "activation_largest_score(), %s", test->name); // The room is enough for each case.
     failure_count += unit_test_value(name, largest, (double)test->expected, 0.0);
-    (void)snprintf(name, sizeof(name), "activation_largest_scoref(), %s", test->name);  // The same.
-    failure_count += unit_test_valuef(name, largestf, (float)test->expected, 0.0f);
-    (void)snprintf(name, sizeof(name), "activation_largest_scorel(), %s", test->name);  // The same.
+    (void)snprintf(name, sizeof(name), "activation_largest_scoref(), %s", test->name); // The same.
+    failure_count += unit_test_valuef(name, largestf, (float)test->expected, 0.0F);
+    (void)snprintf(name, sizeof(name), "activation_largest_scorel(), %s", test->name); // The same.
     failure_count += unit_test_valuel(name, largestl, test->expected, 0.0L);
   }
   return failure_count;
