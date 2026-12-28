@@ -65,15 +65,19 @@ sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactiva
 ### Example 1: one value
 
 ```c
-#include <activation.h>
 #include <stdio.h>
+#include <activation.h>
 
 int main(void) {
   double input = -0.5;
-  printf("sigmoid: %f\n", activation_sigmoid(input));
-  printf("tanh:    %f\n", activation_tanh(input));
-  printf("ReLU:    %f\n", activation_relu(input));
-  printf("GELU:    %f\n", activation_gelu(input));
+  double sigmoid = activation_sigmoid(input);
+  double hyperbolic_tangent = activation_tanh(input);
+  double relu = activation_relu(input);
+  double gelu = activation_gelu(input);
+  printf("sigmoid: %f\n", sigmoid);
+  printf("tanh:    %f\n", hyperbolic_tangent);
+  printf("ReLU:    %f\n", relu);
+  printf("GELU:    %f\n", gelu);
   return 0;
 }
 ```
@@ -97,8 +101,8 @@ the array of the scores. It returns NULL, and writes nothing, when there is no a
 - the output begins inside the scores, or the scores inside the output.
 
 ```c
-#include <activation.h>
 #include <stdio.h>
+#include <activation.h>
 
 int main(void) {
   const double scores[] = {1.0, 2.0, 3.0};
