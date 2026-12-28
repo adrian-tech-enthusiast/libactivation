@@ -2,6 +2,7 @@
  * @file gelu_unit_tests.h
  * @brief The tests of the functions that give GELU and its derivative in one call.
  */
+
 #ifndef GELU_UNIT_TESTS_H
 #define GELU_UNIT_TESTS_H
 

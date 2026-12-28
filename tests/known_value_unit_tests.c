@@ -313,11 +313,11 @@ static int check_known_value(const struct known_function *function, const struct
   double long_epsilon = unit_test_long_double_epsilon();
   long double long_double_difference = allowed_difference(known, long_epsilon);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s(%Lg) for a double", function->name, known->x);  // The room is enough for each name.
+  (void)snprintf(name, sizeof(name), "%s(%Lg) for a double", function->name, known->x); // The room is enough for each name.
   int failure_count = unit_test_value(name, double_result, (double)known->expected, (double)double_difference);
-  (void)snprintf(name, sizeof(name), "%s(%Lg) for a float", function->name, known->x);  // The same.
+  (void)snprintf(name, sizeof(name), "%s(%Lg) for a float", function->name, known->x); // The same.
   failure_count += unit_test_valuef(name, float_result, (float)known->expected, (float)float_difference);
-  (void)snprintf(name, sizeof(name), "%s(%Lg) for a long double", function->name, known->x);  // The same.
+  (void)snprintf(name, sizeof(name), "%s(%Lg) for a long double", function->name, known->x); // The same.
   failure_count += unit_test_valuel(name, long_double_result, known->expected, long_double_difference);
   return failure_count;
 }
@@ -399,10 +399,10 @@ static int check_sigmoid_ends(void) {
  *   The number of failures.
  */
 static int check_sigmoidf_ends(void) {
-  float below_one = activation_sigmoidf(16.0f);
-  float one = activation_sigmoidf(17.0f);
-  float above_zero = activation_sigmoidf(-88.0f);
-  float zero = activation_sigmoidf(-89.0f);
+  float below_one = activation_sigmoidf(16.0F);
+  float one = activation_sigmoidf(17.0F);
+  float above_zero = activation_sigmoidf(-88.0F);
+  float zero = activation_sigmoidf(-89.0F);
   int failure_count = unit_test_report("activation_sigmoidf()", below_one < 1 && one == 1, "is below 1 for 16, and 1 for 17");
   return failure_count + unit_test_report("activation_sigmoidf()", above_zero > 0 && zero == 0, "is above 0 for -88, and 0 for -89");
 }
@@ -423,9 +423,9 @@ static int check_sigmoidl_ends(void) {
   long double above_zero = activation_sigmoidl(ends->last_above_zero);
   long double zero = activation_sigmoidl(ends->last_above_zero - 1);
   char what[NAME_SIZE];
-  (void)snprintf(what, sizeof(what), "is below 1 for %d, and 1 for the next number", ends->last_below_one);  // The room is enough for each number.
+  (void)snprintf(what, sizeof(what), "is below 1 for %d, and 1 for the next number", ends->last_below_one); // The room is enough for each number.
   int failure_count = unit_test_report("activation_sigmoidl()", below_one < 1 && one == 1, what);
-  (void)snprintf(what, sizeof(what), "is above 0 for %d, and 0 for the number before", ends->last_above_zero);  // The same.
+  (void)snprintf(what, sizeof(what), "is above 0 for %d, and 0 for the number before", ends->last_above_zero); // The same.
   return failure_count + unit_test_report("activation_sigmoidl()", above_zero > 0 && zero == 0, what);
 }
 
@@ -437,7 +437,7 @@ static int check_sigmoidl_ends(void) {
  */
 static int check_gelu_zero(void) {
   double value = activation_gelu(-400.0);
-  float valuef = activation_geluf(-400.0f);
+  float valuef = activation_geluf(-400.0F);
   long double valuel = activation_gelul(-400.0L);
   int has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
   return unit_test_report("activation_gelu(), activation_geluf() and activation_gelul()", has_sign == 0, "give 0 far below 0, and not -0");
@@ -451,7 +451,7 @@ static int check_gelu_zero(void) {
  */
 static int check_tanh_zero(void) {
   double value = activation_tanh(-0.0);
-  float valuef = activation_tanhf(-0.0f);
+  float valuef = activation_tanhf(-0.0F);
   long double valuel = activation_tanhl(-0.0L);
   int has_sign = signbit(value) && signbit(valuef) && signbit(valuel);
   return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", has_sign != 0, "give -0 for -0");

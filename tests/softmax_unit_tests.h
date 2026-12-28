@@ -2,6 +2,7 @@
  * @file softmax_unit_tests.h
  * @brief The tests of softmax: its results, and the calls that it refuses.
  */
+
 #ifndef SOFTMAX_UNIT_TESTS_H
 #define SOFTMAX_UNIT_TESTS_H
 
