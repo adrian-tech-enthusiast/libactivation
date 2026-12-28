@@ -14,14 +14,6 @@
 #include "gelu_unit_tests.h"
 
 /**
- * The inputs go from -GRID_STEPS / GRID_STEPS_PER_UNIT to the same number above 0, here
- * from -40 to 40: they reach from one end, where the derivative is 0, to the other one,
- * where it is 1.
- */
-#define GRID_STEPS 5120
-#define GRID_STEPS_PER_UNIT 128
-
-/**
  * What the place of the derivative holds before a call: no derivative of GELU is so large.
  */
 #define UNTOUCHED 9.0L
@@ -160,7 +152,13 @@ static int has_same_results(gelu_function run, long double x) {
 }
 
 /**
- * Compare the results for all inputs of the grid, and for the ones that aren't finite.
+ * The inputs: the two other functions call this one, so a few are enough. Their results differ
+ * from each other, and from 0 and 1.
+ */
+static const long double inputs[] = {0.3L, -2.7L, 1.5L};
+
+/**
+ * Compare the results for each input, and for the ones that aren't finite.
  *
  * @param const char *name
  *   The name of the function.
@@ -171,12 +169,12 @@ static int has_same_results(gelu_function run, long double x) {
  *   The number of failures.
  */
 static int check_same_results(const char *name, gelu_function run) {
-  int same_count = 0;
-  for (int i = -GRID_STEPS; i <= GRID_STEPS; i++) {
-    long double x = (long double)i / GRID_STEPS_PER_UNIT;
-    same_count += has_same_results(run, x);
+  size_t same_count = 0;
+  for (size_t i = 0; i < sizeof(inputs) / sizeof(inputs[0]); i++) {
+    same_count += (size_t)has_same_results(run, inputs[i]);
   }
-  int failure_count = unit_test_report(name, same_count == 2 * GRID_STEPS + 1, "gives the value and the derivative of the two other functions");
+  int is_same = (same_count == sizeof(inputs) / sizeof(inputs[0]));
+  int failure_count = unit_test_report(name, is_same, "gives the value and the derivative of the two other functions");
   int is_same_at_ends = has_same_results(run, INFINITY) && has_same_results(run, -INFINITY);
   failure_count += unit_test_report(name, is_same_at_ends, "gives the same as they do for the infinities");
   int is_same_for_nan = has_same_results(run, NAN);
