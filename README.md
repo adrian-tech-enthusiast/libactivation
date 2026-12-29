@@ -51,7 +51,7 @@ library comes first, because `activation.h` includes its header:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.6.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.6.0) or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.8.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.8.1) or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -61,10 +61,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is one header, `activation.h`: each function is `static inline`, so there is no library
 file. The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). These commands
-install version 3.0.0:
+install version 3.0.1:
 
 ```bash
-VERSION=v3.0.0
+VERSION=v3.0.1
 sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/$VERSION/include/activation.h -o /usr/local/include/activation.h
 ```
 
