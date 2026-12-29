@@ -2,8 +2,8 @@
  * @file gelu_unit_tests.c
  * @brief The tests of the functions that give GELU and its derivative in one call.
  *
- * known_value_unit_tests.c compares activation_gelu() and activation_gelu_derivative() with values that are
- * known. So it is enough here that the one call gives the same as these two.
+ * known_value_unit_tests.c compares activation_gelu() and activation_gelu_derivative() with values
+ * that are known. So it is enough here that the one call gives the same as these two.
  */
 
 #include <math.h>

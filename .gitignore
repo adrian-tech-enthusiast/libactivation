@@ -1,6 +1,3 @@
-# Ignore bin and build directories.
+# The build writes here.
 bin
 build
-
-# Ignore IDE files/directories.
-.vscode
