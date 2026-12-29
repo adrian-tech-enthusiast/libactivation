@@ -1,0 +1,19 @@
+# How the functions for float and long double differ on purpose from the one for double.
+# <file> | <function> | <what it has> | <what it should have> | <the reason>
+include/activation.h | activation_internal_normal_densityf | float sqrt_two_pi = 2.50662827F; | float sqrt_two_pi = 2.5066282746310005F; | a float needs no more digits
+include/activation.h | activation_internal_normal_densityl | ISO C's math.h has no pi, so sqrt(2 * pi) stands here. | ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a long double. | the digits have to be enough for 113 bits
+include/activation.h | activation_internal_normal_densityl | Its digits are enough for a long double with the 64 bits of x86, and for one with 113 bits. | nothing | the digits have to be enough for 113 bits
+include/activation.h | activation_internal_normal_densityl | long double sqrt_two_pi = 2.50662827463100050241576528481104525301L; | long double sqrt_two_pi = 2.5066282746310005L; | the digits have to be enough for 113 bits
+include/activation.h | activation_internal_write_exponentialsf | @return double The sum of the exponentials. | @return float The sum of the exponentials. | the sum is a double, because a float would lose too much of it
+include/activation.h | activation_internal_write_exponentialsf | A float would lose too much of it for a million scores. | nothing | the sum is a double, because a float would lose too much of it
+include/activation.h | activation_internal_write_exponentialsf | static inline double activation_internal_write_exponentialsf(const float *scores, float largest, float *output, int count) { | static inline float activation_internal_write_exponentialsf(const float *scores, float largest, float *output, int count) { | the sum is a double, because a float would lose too much of it
+include/activation.h | activation_internal_write_exponentialsf | double sum = 0.0; | float sum = 0.0F; | the sum is a double, because a float would lose too much of it
+include/activation.h | activation_internal_write_exponentialsf | sum += (double)output[i]; | sum += output[i]; | the sum is a double, because a float would lose too much of it
+include/activation.h | activation_internal_divide_by_sumf | @param double sum Their sum. | @param float sum Their sum. | the sum is a double, because a float would lose too much of it
+include/activation.h | activation_internal_divide_by_sumf | static inline void activation_internal_divide_by_sumf(float *output, int count, double sum) { | static inline void activation_internal_divide_by_sumf(float *output, int count, float sum) { | the sum is a double, because a float would lose too much of it
+include/activation.h | activation_internal_divide_by_sumf | double share = (double)output[i] / sum; | output[i] /= sum; | worked out as a double, and rounded once
+include/activation.h | activation_internal_divide_by_sumf | output[i] = (float)share; | nothing | worked out as a double, and rounded once
+include/activation.h | activation_softmaxf | double sum = activation_internal_write_exponentialsf(scores, largest, output, count); | float sum = activation_internal_write_exponentialsf(scores, largest, output, count); | the sum is a double, because a float would lose too much of it
+include/activation.h | activation_gelu_with_derivativef | float root_two = 1.41421356F; | float root_two = 1.4142135623730951F; | a float needs no more digits
+include/activation.h | activation_gelu_with_derivativel | sqrt(2), with enough digits for a long double of 113 bits too. | sqrt(2), correctly rounded to a long double. | the digits have to be enough for 113 bits
+include/activation.h | activation_gelu_with_derivativel | long double root_two = 1.41421356237309504880168872420969807857L; | long double root_two = 1.4142135623730951L; | the digits have to be enough for 113 bits
