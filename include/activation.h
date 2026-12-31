@@ -21,15 +21,16 @@
  * tanh and GELU take one number, and softmax takes an array. Beside the sigmoid, tanh and GELU
  * stand their derivatives, which the training of a network needs.
  *
- * A function with internal in its name is a step of another one, and can change in each version.
- * Every other function is for callers.
+ * A function that takes one number can't fail. It gives NaN for NaN. An infinity is allowed, and
+ * gives what the function comes closer and closer to on that side. Only softmax can refuse a call,
+ * and it says why: activation_status_codes.h has every answer.
  *
- * Each function comes for double, for float with the suffix f, and for long double with the
- * suffix l. All of them are static inline: they are small and called often, so the compiler
- * can place their code where they are called.
+ * All of them are static inline: they are small and called often, so the compiler can place their
+ * code where they are called. A function with internal in its name is a step of another one, and
+ * can change in each version. Every other function is for callers.
  *
- * A function that takes one number gives NaN for NaN. An infinity is allowed, and gives what
- * the function comes closer and closer to on that side.
+ * Each function comes for double, for float with the suffix f, and for long double with the suffix
+ * l.
  *
  * No function keeps a state. But exp() and erfc() of the C library may set errno and the
  * floating-point flags when a result is too small for its type.
@@ -48,8 +49,12 @@
 
 #include <float.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <num.h>
+#include <num_float.h>
+#include <num_long_double.h>
+#include "activation_status_codes.h"
 
 /**
  * What libactivation assumes about the machine. A compiler that has it otherwise
@@ -449,23 +454,23 @@ static inline double activation_internal_normal_density(double x) {
  *
  * @param double x
  *   The double value.
- * @param double *derivative
- *   The place for the derivative. NULL leaves it out.
+ * @param double *derivative_out
+ *   Receives the derivative. NULL leaves it out.
  *
  * @return double
  *   The GELU value.
  */
-static inline double activation_gelu_with_derivative(double x, double *derivative) {
+static inline double activation_gelu_with_derivative(double x, double *derivative_out) {
   // sqrt(2), correctly rounded to a double.
   double root_two = 1.4142135623730951;
   double scaled_x = -x / root_two;
 
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   double doubled_cdf = erfc(scaled_x);
-  if (derivative != NULL) {
+  if (derivative_out != NULL) {
     double normal_cdf = 0.5 * doubled_cdf;
     double normal_density = activation_internal_normal_density(x);
-    *derivative = normal_cdf + num_weigh(x, normal_density);
+    *derivative_out = normal_cdf + num_weigh(x, normal_density);
   }
   double half_x = 0.5 * x;
   return num_weigh(half_x, doubled_cdf);
@@ -525,23 +530,23 @@ static inline float activation_internal_normal_densityf(float x) {
  *
  * @param float x
  *   The float value.
- * @param float *derivative
- *   The place for the derivative. NULL leaves it out.
+ * @param float *derivative_out
+ *   Receives the derivative. NULL leaves it out.
  *
  * @return float
  *   The GELU value.
  */
-static inline float activation_gelu_with_derivativef(float x, float *derivative) {
+static inline float activation_gelu_with_derivativef(float x, float *derivative_out) {
   // sqrt(2), correctly rounded to a float.
   float root_two = 1.41421356F;
   float scaled_x = -x / root_two;
 
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   float doubled_cdf = erfcf(scaled_x);
-  if (derivative != NULL) {
+  if (derivative_out != NULL) {
     float normal_cdf = 0.5F * doubled_cdf;
     float normal_density = activation_internal_normal_densityf(x);
-    *derivative = normal_cdf + num_weighf(x, normal_density);
+    *derivative_out = normal_cdf + num_weighf(x, normal_density);
   }
   float half_x = 0.5F * x;
   return num_weighf(half_x, doubled_cdf);
@@ -602,23 +607,23 @@ static inline long double activation_internal_normal_densityl(long double x) {
  *
  * @param long double x
  *   The long double value.
- * @param long double *derivative
- *   The place for the derivative. NULL leaves it out.
+ * @param long double *derivative_out
+ *   Receives the derivative. NULL leaves it out.
  *
  * @return long double
  *   The GELU value.
  */
-static inline long double activation_gelu_with_derivativel(long double x, long double *derivative) {
+static inline long double activation_gelu_with_derivativel(long double x, long double *derivative_out) {
   // sqrt(2), with enough digits for a long double of 113 bits too.
   long double root_two = 1.41421356237309504880168872420969807857L;
   long double scaled_x = -x / root_two;
 
   // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
   long double doubled_cdf = erfcl(scaled_x);
-  if (derivative != NULL) {
+  if (derivative_out != NULL) {
     long double normal_cdf = 0.5L * doubled_cdf;
     long double normal_density = activation_internal_normal_densityl(x);
-    *derivative = normal_cdf + num_weighl(x, normal_density);
+    *derivative_out = normal_cdf + num_weighl(x, normal_density);
   }
   long double half_x = 0.5L * x;
   return num_weighl(half_x, doubled_cdf);
@@ -671,28 +676,43 @@ static inline long double activation_gelu_derivativel(long double x) {
  */
 
 /**
+ * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
+ * an infinity of a long double for a finite number under Valgrind, which has no long double of its
+ * own.
+ *
+ * @param double x
+ *   The number.
+ *
+ * @return bool
+ *   true when it is; otherwise false, also for NaN.
+ */
+static inline bool activation_internal_is_finite(double x) {
+  return x - x == 0;
+}
+
+/**
  * Write the exponential of each score, less the largest one; a step of activation_softmax().
  *
  * Without that difference, exp() overflows for a large score. With it, no exponential is
  * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
  *
+ * @param double largest
+ *   The largest score.
  * @param const double *scores
  *   The scores.
- * @param double largest
- *   The largest one of them.
- * @param double *output
- *   The place for the exponentials.
- * @param int count
+ * @param double *exponentials_out
+ *   Receives the exponentials.
+ * @param size_t count
  *   How many there are.
  *
  * @return double
  *   The sum of the exponentials.
  */
-static inline double activation_internal_write_exponentials(const double *scores, double largest, double *output, int count) {
+static inline double activation_internal_write_exponentials(double largest, const double *scores, double *exponentials_out, size_t count) {
   double sum = 0.0;
-  for (int i = 0; i < count; i++) {
-    output[i] = exp(scores[i] - largest);
-    sum += output[i];
+  for (size_t i = 0; i < count; i++) {
+    exponentials_out[i] = exp(scores[i] - largest);
+    sum += exponentials_out[i];
   }
   return sum;
 }
@@ -700,56 +720,69 @@ static inline double activation_internal_write_exponentials(const double *scores
 /**
  * Divide each value by their sum, so that they add up to 1; a step of activation_softmax().
  *
- * @param double *output
- *   The values.
- * @param int count
- *   How many there are.
  * @param double sum
  *   Their sum.
+ * @param double *values
+ *   The values, which are written over.
+ * @param size_t count
+ *   How many there are.
  */
-static inline void activation_internal_divide_by_sum(double *output, int count, double sum) {
-  for (int i = 0; i < count; i++) {
-    output[i] /= sum;
+static inline void activation_internal_divide_by_sum(double sum, double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    values[i] /= sum;
   }
 }
 
 /**
- * Calculate the softmax function for a vector of double values.
+ * Turn scores into probabilities.
  *
- * A score may be -infinity: its probability is 0. The output may be the input itself.
- *
- * The function refuses a missing array, a count below 1, a score that is NaN or +infinity,
- * scores that are all -infinity, and two arrays that share only a part of their values. It
- * writes nothing then.
+ * A score may be -infinity: its probability is 0. The probabilities may take the place of the
+ * scores.
  *
  * @param const double *scores
  *   The scores.
- * @param double *output
- *   The place for the probabilities.
- * @param int count
- *   How many scores there are.
+ * @param double *probabilities_out
+ *   Receives the probabilities.
+ * @param size_t count
+ *   How many scores there are, at least 1.
  *
- * @return double*
- *   The output; NULL when the call is refused.
+ * @return enum activation_status
+ *   ACTIVATION_OK.
+ *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score, or the two arrays share only
+ *   a part of their values.
+ *   ACTIVATION_NOT_FINITE when the scores have no answer: one is NaN or +infinity, or all are
+ *   -infinity.
+ *   A refused call writes nothing.
  */
-static inline double* activation_softmax(const double *scores, double *output, int count) {
-  if (scores == NULL || output == NULL || count < 1) {
-    return NULL;
+static inline enum activation_status activation_softmax(const double *scores, double *probabilities_out, size_t count) {
+  if (scores == NULL || probabilities_out == NULL || count == 0) {
+    return ACTIVATION_BAD_ARGUMENT;
   }
-  if (num_are_shifted(scores, output, (size_t)count)) {
-    return NULL;
+  if (num_are_shifted(scores, probabilities_out, count)) {
+    return ACTIVATION_BAD_ARGUMENT;
   }
-  double largest = num_largest(scores, (size_t)count);
+  double largest = num_largest(scores, count);
+  if (!activation_internal_is_finite(largest)) {
+    return ACTIVATION_NOT_FINITE;
+  }
+  double sum = activation_internal_write_exponentials(largest, scores, probabilities_out, count);
+  activation_internal_divide_by_sum(sum, probabilities_out, count);
+  return ACTIVATION_OK;
+}
 
-  // Only a finite number less itself is 0. isfinite() would take an infinity of a long double
-  // for a finite number under Valgrind, which has no long double of its own.
-  int is_finite = (largest - largest == 0);
-  if (is_finite == 0) {
-    return NULL;
-  }
-  double sum = activation_internal_write_exponentials(scores, largest, output, count);
-  activation_internal_divide_by_sum(output, count, sum);
-  return output;
+/**
+ * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
+ * an infinity of a long double for a finite number under Valgrind, which has no long double of its
+ * own.
+ *
+ * @param float x
+ *   The number.
+ *
+ * @return bool
+ *   true when it is; otherwise false, also for NaN.
+ */
+static inline bool activation_internal_is_finitef(float x) {
+  return x - x == 0;
 }
 
 /**
@@ -758,23 +791,23 @@ static inline double* activation_softmax(const double *scores, double *output, i
  * Without that difference, expf() overflows for a large score. With it, no exponential is
  * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
  *
+ * @param float largest
+ *   The largest score.
  * @param const float *scores
  *   The scores.
- * @param float largest
- *   The largest one of them.
- * @param float *output
- *   The place for the exponentials.
- * @param int count
+ * @param float *exponentials_out
+ *   Receives the exponentials.
+ * @param size_t count
  *   How many there are.
  *
  * @return double
  *   The sum of the exponentials. A float would lose too much of it for a million scores.
  */
-static inline double activation_internal_write_exponentialsf(const float *scores, float largest, float *output, int count) {
+static inline double activation_internal_write_exponentialsf(float largest, const float *scores, float *exponentials_out, size_t count) {
   double sum = 0.0;
-  for (int i = 0; i < count; i++) {
-    output[i] = expf(scores[i] - largest);
-    sum += (double)output[i];
+  for (size_t i = 0; i < count; i++) {
+    exponentials_out[i] = expf(scores[i] - largest);
+    sum += (double)exponentials_out[i];
   }
   return sum;
 }
@@ -782,57 +815,70 @@ static inline double activation_internal_write_exponentialsf(const float *scores
 /**
  * Divide each value by their sum, so that they add up to 1; a step of activation_softmaxf().
  *
- * @param float *output
- *   The values.
- * @param int count
- *   How many there are.
  * @param double sum
  *   Their sum.
+ * @param float *values
+ *   The values, which are written over.
+ * @param size_t count
+ *   How many there are.
  */
-static inline void activation_internal_divide_by_sumf(float *output, int count, double sum) {
-  for (int i = 0; i < count; i++) {
-    double share = (double)output[i] / sum;
-    output[i] = (float)share;
+static inline void activation_internal_divide_by_sumf(double sum, float *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    double share = (double)values[i] / sum;
+    values[i] = (float)share;
   }
 }
 
 /**
- * Calculate the softmax function for a vector of float values.
+ * Turn scores into probabilities.
  *
- * A score may be -infinity: its probability is 0. The output may be the input itself.
- *
- * The function refuses a missing array, a count below 1, a score that is NaN or +infinity,
- * scores that are all -infinity, and two arrays that share only a part of their values. It
- * writes nothing then.
+ * A score may be -infinity: its probability is 0. The probabilities may take the place of the
+ * scores.
  *
  * @param const float *scores
  *   The scores.
- * @param float *output
- *   The place for the probabilities.
- * @param int count
- *   How many scores there are.
+ * @param float *probabilities_out
+ *   Receives the probabilities.
+ * @param size_t count
+ *   How many scores there are, at least 1.
  *
- * @return float*
- *   The output; NULL when the call is refused.
+ * @return enum activation_status
+ *   ACTIVATION_OK.
+ *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score, or the two arrays share only
+ *   a part of their values.
+ *   ACTIVATION_NOT_FINITE when the scores have no answer: one is NaN or +infinity, or all are
+ *   -infinity.
+ *   A refused call writes nothing.
  */
-static inline float* activation_softmaxf(const float *scores, float *output, int count) {
-  if (scores == NULL || output == NULL || count < 1) {
-    return NULL;
+static inline enum activation_status activation_softmaxf(const float *scores, float *probabilities_out, size_t count) {
+  if (scores == NULL || probabilities_out == NULL || count == 0) {
+    return ACTIVATION_BAD_ARGUMENT;
   }
-  if (num_are_shiftedf(scores, output, (size_t)count)) {
-    return NULL;
+  if (num_are_shiftedf(scores, probabilities_out, count)) {
+    return ACTIVATION_BAD_ARGUMENT;
   }
-  float largest = num_largestf(scores, (size_t)count);
+  float largest = num_largestf(scores, count);
+  if (!activation_internal_is_finitef(largest)) {
+    return ACTIVATION_NOT_FINITE;
+  }
+  double sum = activation_internal_write_exponentialsf(largest, scores, probabilities_out, count);
+  activation_internal_divide_by_sumf(sum, probabilities_out, count);
+  return ACTIVATION_OK;
+}
 
-  // Only a finite number less itself is 0. isfinite() would take an infinity of a long double
-  // for a finite number under Valgrind, which has no long double of its own.
-  int is_finite = (largest - largest == 0);
-  if (is_finite == 0) {
-    return NULL;
-  }
-  double sum = activation_internal_write_exponentialsf(scores, largest, output, count);
-  activation_internal_divide_by_sumf(output, count, sum);
-  return output;
+/**
+ * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
+ * an infinity of a long double for a finite number under Valgrind, which has no long double of its
+ * own.
+ *
+ * @param long double x
+ *   The number.
+ *
+ * @return bool
+ *   true when it is; otherwise false, also for NaN.
+ */
+static inline bool activation_internal_is_finitel(long double x) {
+  return x - x == 0;
 }
 
 /**
@@ -841,23 +887,23 @@ static inline float* activation_softmaxf(const float *scores, float *output, int
  * Without that difference, expl() overflows for a large score. With it, no exponential is
  * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
  *
+ * @param long double largest
+ *   The largest score.
  * @param const long double *scores
  *   The scores.
- * @param long double largest
- *   The largest one of them.
- * @param long double *output
- *   The place for the exponentials.
- * @param int count
+ * @param long double *exponentials_out
+ *   Receives the exponentials.
+ * @param size_t count
  *   How many there are.
  *
  * @return long double
  *   The sum of the exponentials.
  */
-static inline long double activation_internal_write_exponentialsl(const long double *scores, long double largest, long double *output, int count) {
+static inline long double activation_internal_write_exponentialsl(long double largest, const long double *scores, long double *exponentials_out, size_t count) {
   long double sum = 0.0L;
-  for (int i = 0; i < count; i++) {
-    output[i] = expl(scores[i] - largest);
-    sum += output[i];
+  for (size_t i = 0; i < count; i++) {
+    exponentials_out[i] = expl(scores[i] - largest);
+    sum += exponentials_out[i];
   }
   return sum;
 }
@@ -865,56 +911,54 @@ static inline long double activation_internal_write_exponentialsl(const long dou
 /**
  * Divide each value by their sum, so that they add up to 1; a step of activation_softmaxl().
  *
- * @param long double *output
- *   The values.
- * @param int count
- *   How many there are.
  * @param long double sum
  *   Their sum.
+ * @param long double *values
+ *   The values, which are written over.
+ * @param size_t count
+ *   How many there are.
  */
-static inline void activation_internal_divide_by_suml(long double *output, int count, long double sum) {
-  for (int i = 0; i < count; i++) {
-    output[i] /= sum;
+static inline void activation_internal_divide_by_suml(long double sum, long double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    values[i] /= sum;
   }
 }
 
 /**
- * Calculate the softmax function for a vector of long double values.
+ * Turn scores into probabilities.
  *
- * A score may be -infinity: its probability is 0. The output may be the input itself.
- *
- * The function refuses a missing array, a count below 1, a score that is NaN or +infinity,
- * scores that are all -infinity, and two arrays that share only a part of their values. It
- * writes nothing then.
+ * A score may be -infinity: its probability is 0. The probabilities may take the place of the
+ * scores.
  *
  * @param const long double *scores
  *   The scores.
- * @param long double *output
- *   The place for the probabilities.
- * @param int count
- *   How many scores there are.
+ * @param long double *probabilities_out
+ *   Receives the probabilities.
+ * @param size_t count
+ *   How many scores there are, at least 1.
  *
- * @return long double*
- *   The output; NULL when the call is refused.
+ * @return enum activation_status
+ *   ACTIVATION_OK.
+ *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score, or the two arrays share only
+ *   a part of their values.
+ *   ACTIVATION_NOT_FINITE when the scores have no answer: one is NaN or +infinity, or all are
+ *   -infinity.
+ *   A refused call writes nothing.
  */
-static inline long double* activation_softmaxl(const long double *scores, long double *output, int count) {
-  if (scores == NULL || output == NULL || count < 1) {
-    return NULL;
+static inline enum activation_status activation_softmaxl(const long double *scores, long double *probabilities_out, size_t count) {
+  if (scores == NULL || probabilities_out == NULL || count == 0) {
+    return ACTIVATION_BAD_ARGUMENT;
   }
-  if (num_are_shiftedl(scores, output, (size_t)count)) {
-    return NULL;
+  if (num_are_shiftedl(scores, probabilities_out, count)) {
+    return ACTIVATION_BAD_ARGUMENT;
   }
-  long double largest = num_largestl(scores, (size_t)count);
-
-  // Only a finite number less itself is 0. isfinite() would take an infinity of a long double
-  // for a finite number under Valgrind, which has no long double of its own.
-  int is_finite = (largest - largest == 0);
-  if (is_finite == 0) {
-    return NULL;
+  long double largest = num_largestl(scores, count);
+  if (!activation_internal_is_finitel(largest)) {
+    return ACTIVATION_NOT_FINITE;
   }
-  long double sum = activation_internal_write_exponentialsl(scores, largest, output, count);
-  activation_internal_divide_by_suml(output, count, sum);
-  return output;
+  long double sum = activation_internal_write_exponentialsl(largest, scores, probabilities_out, count);
+  activation_internal_divide_by_suml(sum, probabilities_out, count);
+  return ACTIVATION_OK;
 }
 
 #endif // ACTIVATION_H
