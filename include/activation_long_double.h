@@ -91,6 +91,23 @@ static inline long double activation_sigmoid_derivativel(long double x) {
 }
 
 /**
+ * Calculate the derivative of the sigmoid out of its output, sigmoid(x), for a program that has
+ * kept that one and not x.
+ *
+ * An output that is nearly 1 has lost digits of x, and so has the derivative. The one above has
+ * them.
+ *
+ * @param long double output
+ *   What activation_sigmoidl() has given.
+ *
+ * @return long double
+ *   The derivative at that x: output * (1 - output).
+ */
+static inline long double activation_sigmoid_derivative_from_outputl(long double output) {
+  return output * (1 - output);
+}
+
+/**
  * Calculate the tanh(x) value for a long double.
  *
  * @param long double x
@@ -114,6 +131,23 @@ static inline long double activation_tanhl(long double x) {
  */
 static inline long double activation_tanh_derivativel(long double x) {
   return 4 * activation_sigmoid_derivativel(2 * x);
+}
+
+/**
+ * Calculate the derivative of tanh out of its output, tanh(x), for a program that has kept that one
+ * and not x.
+ *
+ * An output that is nearly 1 or -1 has lost digits of x, and so has the derivative. The one above
+ * has them.
+ *
+ * @param long double output
+ *   What activation_tanhl() has given.
+ *
+ * @return long double
+ *   The derivative at that x: 1 - output^2.
+ */
+static inline long double activation_tanh_derivative_from_outputl(long double output) {
+  return 1 - (output * output);
 }
 
 /**
