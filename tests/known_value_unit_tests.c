@@ -24,6 +24,7 @@
 #include <fenv.h>
 #include <float.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <test.h>
@@ -457,7 +458,7 @@ static int check_sigmoidf_ends(void) {
 static int check_sigmoidl_ends(void) {
   const struct sigmoid_ends *ends = find_sigmoid_ends();
   if (ends == NULL) {
-    return unit_test_report("activation_sigmoidl()", 0, "has a long double whose bits this test knows");
+    return unit_test_report("activation_sigmoidl()", false, "has a long double whose bits this test knows");
   }
   long double below_one = activation_sigmoidl(ends->last_below_one);
   long double one = activation_sigmoidl(ends->last_below_one + 1);
@@ -494,14 +495,14 @@ static int check_small_sigmoid(void) {
  *   The number of failures.
  */
 static int check_sigmoid_overflow(void) {
-  int is_cleared = (feclearexcept(FE_OVERFLOW) == 0);
+  bool is_cleared = (feclearexcept(FE_OVERFLOW) == 0);
   double value = activation_sigmoid(-1000.0);
   float valuef = activation_sigmoidf(-1000.0F);
   long double valuel = activation_sigmoidl(-20000.0L);
-  int has_overflow = (fetestexcept(FE_OVERFLOW) != 0);
-  int are_zero = (value == 0 && valuef == 0 && valuel == 0);
+  bool has_overflow = (fetestexcept(FE_OVERFLOW) != 0);
+  bool are_zero = (value == 0 && valuef == 0 && valuel == 0);
   int failure_count = unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", are_zero, "give 0 when the result is too small");
-  return failure_count + unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", is_cleared != 0 && has_overflow == 0, "calculate no number that is too large");
+  return failure_count + unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", is_cleared && !has_overflow, "calculate no number that is too large");
 }
 
 /**
@@ -514,8 +515,8 @@ static int check_gelu_zero(void) {
   double value = activation_gelu(-400.0);
   float valuef = activation_geluf(-400.0F);
   long double valuel = activation_gelul(-400.0L);
-  int has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
-  return unit_test_report("activation_gelu(), activation_geluf() and activation_gelul()", has_sign == 0, "give 0 far below 0, and not -0");
+  bool has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
+  return unit_test_report("activation_gelu(), activation_geluf() and activation_gelul()", !has_sign, "give 0 far below 0, and not -0");
 }
 
 /**
@@ -528,9 +529,9 @@ static int check_relu_zero(void) {
   double value = activation_relu(-0.0);
   float valuef = activation_reluf(-0.0F);
   long double valuel = activation_relul(-0.0L);
-  int is_zero = (value == 0 && valuef == 0 && valuel == 0);
-  int has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
-  return unit_test_report("activation_relu(), activation_reluf() and activation_relul()", is_zero != 0 && has_sign == 0, "give 0 for -0, and not -0");
+  bool is_zero = (value == 0 && valuef == 0 && valuel == 0);
+  bool has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
+  return unit_test_report("activation_relu(), activation_reluf() and activation_relul()", is_zero && !has_sign, "give 0 for -0, and not -0");
 }
 
 /**
@@ -543,8 +544,8 @@ static int check_tanh_zero(void) {
   double value = activation_tanh(-0.0);
   float valuef = activation_tanhf(-0.0F);
   long double valuel = activation_tanhl(-0.0L);
-  int has_sign = signbit(value) && signbit(valuef) && signbit(valuel);
-  return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", has_sign != 0, "give -0 for -0");
+  bool has_sign = signbit(value) && signbit(valuef) && signbit(valuel);
+  return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", has_sign, "give -0 for -0");
 }
 
 /** {@inheritdoc} */

@@ -6,7 +6,7 @@
 
 A C library with the activation functions of neural networks: sigmoid, tanh, ReLU, GELU, softmax and
 the identity. They follow the book [Deep Learning](https://www.deeplearningbook.org) and the
-[paper on GELU](https://arxiv.org/abs/1606.08415). The library is one header, so the compiler can
+[paper on GELU](https://arxiv.org/abs/1606.08415). The library is headers alone, so the compiler can
 place each function's code where it is called.
 
 ## Features
@@ -20,6 +20,8 @@ place each function's code where it is called.
   ReLU is 1 above 0 and 0 below it, and with the cross-entropy as the loss, the gradient of a score
   is its probability less its target.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
+- **A reason for each refusal:** softmax answers with a status, and `activation_status_text()` has a
+  sentence for it.
 - **Nothing to link but the math library:** no library file, no global state, no allocation. Only
   the functions of the C library leave a trace: `exp()` and `erfc()` may set `errno` and the
   floating-point flags when a result is too small for its type.
@@ -47,25 +49,27 @@ What is different:
 ## Requirements
 
 You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. This
-library comes first, because `activation.h` includes its header:
+library comes first, because this one includes its headers:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.9.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.9.0) or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | 2.0.0 or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
 
 ## Installation
 
-The library is one header, `activation.h`: each function is `static inline`, so there is no library
-file. The newest version is on the
+The library is two headers: each function is `static inline`, so there is no library file. The
+newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). These commands
 install version 3.1.0:
 
 ```bash
 VERSION=v3.1.0
-sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/$VERSION/include/activation.h -o /usr/local/include/activation.h
+for header in activation activation_status_codes; do
+  sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/$VERSION/include/$header.h -o /usr/local/include/$header.h
+done
 ```
 
 ## Usage
@@ -102,11 +106,13 @@ GELU:    -0.154269
 ### Example 2: softmax
 
 Softmax turns scores into probabilities: none is negative, and they add up to 1. The output may be
-the array of the scores. It returns NULL, and writes nothing, when there is no answer:
+the array of the scores. The answer says whether it worked:
 
-- an array is NULL, or the count is below 1;
-- a score is NaN or +infinity, or every score is -infinity;
-- the output begins inside the scores, or the scores inside the output.
+| Status | When | The output |
+|---|---|---|
+| `ACTIVATION_OK` | it worked | the probabilities |
+| `ACTIVATION_BAD_ARGUMENT` | an array is NULL, the count is 0, or the two arrays share only a part of their values | what was there before |
+| `ACTIVATION_NOT_FINITE` | a score is NaN or +infinity, or every score is -infinity | what was there before |
 
 ```c
 #include <stdio.h>
@@ -115,7 +121,10 @@ the array of the scores. It returns NULL, and writes nothing, when there is no a
 int main(void) {
   const double scores[] = {1.0, 2.0, 3.0};
   double probabilities[3];
-  if (activation_softmax(scores, probabilities, 3) == NULL) {
+  enum activation_status status = activation_softmax(scores, probabilities, 3);
+  if (status != ACTIVATION_OK) {
+    const char *text = activation_status_text(status);
+    fprintf(stderr, "softmax: %s\n", text);
     return 1;
   }
   printf("%f %f %f\n", probabilities[0], probabilities[1], probabilities[2]);
@@ -135,23 +144,26 @@ gcc -o my_program my_program.c -lm
 
 ## API
 
-Each function is described in [`include/activation.h`](include/activation.h). The ones for `double`:
+Each function is described in [`include/activation.h`](include/activation.h), and what softmax can
+answer in [`include/activation_status_codes.h`](include/activation_status_codes.h). The ones for
+`double`:
 
 | Function | What it does |
 |---|---|
 | `double activation_sigmoid(double x)`, `double activation_sigmoid_derivative(double x)` | sigmoid, 1 / (1 + e^-x) |
 | `double activation_tanh(double x)`, `double activation_tanh_derivative(double x)` | the hyperbolic tangent |
 | `double activation_gelu(double x)`, `double activation_gelu_derivative(double x)` | GELU, x times the normal distribution's probability below x |
-| `double activation_gelu_with_derivative(double x, double *derivative)` | GELU, and its derivative in `*derivative`; NULL leaves the derivative out |
+| `double activation_gelu_with_derivative(double x, double *derivative_out)` | GELU, and its derivative in `*derivative_out`; NULL leaves the derivative out |
 | `double activation_relu(double x)` | ReLU: x when it is positive, otherwise 0 |
 | `double activation_identity(double x)` | x itself |
-| `double* activation_softmax(const double *scores, double *output, int count)` | softmax of `count` scores into `output` |
+| `enum activation_status activation_softmax(const double *scores, double *probabilities_out, size_t count)` | softmax of `count` scores into `probabilities_out` |
+| `const char* activation_status_text(enum activation_status status)` | the sentence for a status |
 
 The functions whose names begin with `activation_internal_` can change in each version.
 
 ## How it is built
 
-The library is one header, so a program installs it by copying one file. It has six parts, in this
+The functions stand in one header, and the statuses in another one. The first has six parts, in this
 order:
 
 | Part | Its functions | What it needs from another part, or from libnum |
@@ -165,8 +177,7 @@ order:
 
 This is the way of `activation_softmax()`:
 
-1. It refuses a missing array, a count below 1, and two arrays that share only a part of their
-   values.
+1. It refuses a missing array, a count of 0, and two arrays that share only a part of their values.
 2. It finds the largest score. When that isn't a finite number, there is no answer either.
 3. It writes the exponential of each score less the largest one. So no exponential is above 1,
    however large the scores are.
