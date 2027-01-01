@@ -195,7 +195,8 @@ The ones for `double`:
 | `double activation_gelu(double x)`, `double activation_gelu_derivative(double x)` | GELU, x times the normal distribution's probability below x |
 | `double activation_gelu_with_derivative(double x, double *derivative_out)` | GELU, and its derivative in `*derivative_out`; NULL leaves the derivative out |
 | `double activation_relu(double x)` | ReLU: x when it is positive, otherwise 0 |
-| `double activation_identity(double x)` | x itself |
+| `double activation_identity(double x)` | x itself, for a layer without a function |
+| `typedef double (*activation_function)(double x)` | the type of all of these with one number, for a program that lets its caller choose one |
 | `enum activation_status activation_softmax(const double *scores, double *probabilities_out, size_t count)` | softmax of `count` scores into `probabilities_out` |
 | `const char* activation_status_text(enum activation_status status)` | the sentence for a status |
 
