@@ -66,10 +66,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is four headers: each function is `static inline`, so there is no library file. The
 newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). These commands
-install version 4.0.0:
+install version 4.0.1:
 
 ```bash
-VERSION=v4.0.0
+VERSION=v4.0.1
 for header in activation activation_float activation_long_double activation_status_codes; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done

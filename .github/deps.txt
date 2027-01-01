@@ -3,4 +3,4 @@ libnum v2.2.0 public
 libtest v4.0.0 public tests
 liballocator v4.2.0 public tests
 libparameter v1.0.1 public tests
-libgradientcheck v1.0.0 public tests
+libgradientcheck v1.0.1 public tests
