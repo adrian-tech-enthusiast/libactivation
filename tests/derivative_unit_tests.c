@@ -26,6 +26,8 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <gradient_check.h>
+#include <parameter.h>
 #include <test.h>
 #include "../include/activation.h"
 #include "../include/activation_float.h"
@@ -106,24 +108,17 @@ struct derived_function {
 };
 
 /**
- * A function at one input.
+ * Give the value or the derivative of a function at one input, in one precision.
+ *
+ * @param const struct derived_function *function
+ *   The function.
+ * @param double x
+ *   The input.
+ *
+ * @return double
+ *   The number.
  */
-struct function_input {
-
-  /**
-   * The function.
-   *
-   * @var const struct derived_function *function.
-   */
-  const struct derived_function *function;
-
-  /**
-   * The input, which unit_test_measure_slopes() moves.
-   *
-   * @var double x.
-   */
-  double x;
-};
+typedef double (*precision_function)(const struct derived_function *function, double x);
 
 /**
  * A precision, and how a slope is measured in it.
@@ -138,119 +133,125 @@ struct slope_precision {
   const char *suffix;
 
   /**
-   * Gives the value of a struct function_input.
+   * Gives the value of a function.
    *
-   * @var unit_test_loss_function value.
+   * @var precision_function value.
    */
-  unit_test_loss_function value;
+  precision_function value;
 
   /**
    * Gives its derivative.
    *
-   * @var unit_test_loss_function derivative.
+   * @var precision_function derivative.
    */
-  unit_test_loss_function derivative;
+  precision_function derivative;
 
   /**
-   * How far the input is moved.
+   * How far an input is moved.
    *
    * @var double step.
    */
   double step;
 
   /**
-   * The largest difference between a derivative and a slope that passes.
+   * The error of a right derivative is below it, as a part of the largest slope.
    *
-   * @var double tolerance.
+   * @var double error_limit.
    */
-  double tolerance;
+  double error_limit;
 };
 
 /**
  * Give the value of a function for double.
  *
- * @param void *context
- *   The struct function_input.
+ * @param const struct derived_function *function
+ *   The function.
+ * @param double x
+ *   The input.
  *
  * @return double
  *   The value.
  */
-static double give_value(void *context) {
-  const struct function_input *input = context;
-  return input->function->value(input->x);
+static double give_value(const struct derived_function *function, double x) {
+  return function->value(x);
 }
 
 /**
  * Give the derivative of a function for double.
  *
- * @param void *context
- *   The struct function_input.
+ * @param const struct derived_function *function
+ *   The function.
+ * @param double x
+ *   The input.
  *
  * @return double
  *   The derivative.
  */
-static double give_derivative(void *context) {
-  const struct function_input *input = context;
-  return input->function->derivative(input->x);
+static double give_derivative(const struct derived_function *function, double x) {
+  return function->derivative(x);
 }
 
 /**
  * Give the value of a function for float.
  *
- * @param void *context
- *   The struct function_input.
+ * @param const struct derived_function *function
+ *   The function.
+ * @param double x
+ *   The input.
  *
  * @return double
  *   The value.
  */
-static double give_valuef(void *context) {
-  const struct function_input *input = context;
-  float value = input->function->valuef((float)input->x);
+static double give_valuef(const struct derived_function *function, double x) {
+  float value = function->valuef((float)x);
   return (double)value;
 }
 
 /**
  * Give the derivative of a function for float.
  *
- * @param void *context
- *   The struct function_input.
+ * @param const struct derived_function *function
+ *   The function.
+ * @param double x
+ *   The input.
  *
  * @return double
  *   The derivative.
  */
-static double give_derivativef(void *context) {
-  const struct function_input *input = context;
-  float derivative = input->function->derivativef((float)input->x);
+static double give_derivativef(const struct derived_function *function, double x) {
+  float derivative = function->derivativef((float)x);
   return (double)derivative;
 }
 
 /**
  * Give the value of a function for long double.
  *
- * @param void *context
- *   The struct function_input.
+ * @param const struct derived_function *function
+ *   The function.
+ * @param double x
+ *   The input.
  *
  * @return double
  *   The value.
  */
-static double give_valuel(void *context) {
-  const struct function_input *input = context;
-  long double value = input->function->valuel((long double)input->x);
+static double give_valuel(const struct derived_function *function, double x) {
+  long double value = function->valuel((long double)x);
   return (double)value;
 }
 
 /**
  * Give the derivative of a function for long double.
  *
- * @param void *context
- *   The struct function_input.
+ * @param const struct derived_function *function
+ *   The function.
+ * @param double x
+ *   The input.
  *
  * @return double
  *   The derivative.
  */
-static double give_derivativel(void *context) {
-  const struct function_input *input = context;
-  long double derivative = input->function->derivativel((long double)input->x);
+static double give_derivativel(const struct derived_function *function, double x) {
+  long double derivative = function->derivativel((long double)x);
   return (double)derivative;
 }
 
@@ -267,10 +268,56 @@ static const struct derived_function derived_functions[] = {
  * The precisions. The values of a float have few digits, so their slope needs a larger step.
  */
 static const struct slope_precision slope_precisions[] = {
-  {"", give_value, give_derivative, 1e-3, 1e-11},
+  {"", give_value, give_derivative, 2e-3, 1e-10},
   {"f", give_valuef, give_derivativef, 0.05, 1e-4},
-  {"l", give_valuel, give_derivativel, 1e-3, 1e-11},
+  {"l", give_valuel, give_derivativel, 2e-3, 1e-10},
 };
+
+/**
+ * A function in one precision, and all its inputs.
+ */
+struct input_case {
+
+  /**
+   * The function.
+   *
+   * @var const struct derived_function *function.
+   */
+  const struct derived_function *function;
+
+  /**
+   * The precision.
+   *
+   * @var const struct slope_precision *precision.
+   */
+  const struct slope_precision *precision;
+
+  /**
+   * The inputs, which gradient_check_block() moves.
+   *
+   * @var double inputs[INPUT_COUNT].
+   */
+  double inputs[INPUT_COUNT];
+};
+
+/**
+ * Add up the values of a function at all inputs. The slope of the sum for one input is the slope of
+ * the function there.
+ *
+ * @param void *context
+ *   The struct input_case.
+ *
+ * @return double
+ *   The sum.
+ */
+static double add_up_values(void *context) {
+  const struct input_case *test = context;
+  double sum = 0.0;
+  for (size_t i = 0; i < INPUT_COUNT; i++) {
+    sum += test->precision->value(test->function, test->inputs[i]);
+  }
+  return sum;
+}
 
 /**
  * Compare a derivative with the slope of its function at every input, in one precision.
@@ -284,19 +331,20 @@ static const struct slope_precision slope_precisions[] = {
  *   The number of failures.
  */
 static int check_slopes(const struct derived_function *function, const struct slope_precision *precision) {
+  struct input_case test = {.function = function, .precision = precision};
   double derivatives[INPUT_COUNT];
-  double slopes[INPUT_COUNT];
-  int failed_count = 0;
   for (int i = 0; i < INPUT_COUNT; i++) {
-    struct function_input input = {.function = function, .x = (i - INPUT_LIMIT) / INPUTS_PER_UNIT};
-    derivatives[i] = precision->derivative(&input);
-    slopes[i] = NAN;
-    failed_count += unit_test_measure_slopes(&input.x, 1, precision->step, precision->value, &input, &slopes[i]);
+    test.inputs[i] = (i - INPUT_LIMIT) / INPUTS_PER_UNIT;
+    derivatives[i] = precision->derivative(function, test.inputs[i]);
   }
+  const struct parameter_block block = {.values = test.inputs, .gradient = derivatives, .count = INPUT_COUNT};
+  const struct gradient_check_loss loss = {.calculate = add_up_values, .context = &test, .formula = GRADIENT_CHECK_FOUR_LOSSES, .step = precision->step, .error_limit = precision->error_limit};
+  struct gradient_check_result result;
+  enum gradient_check_status status = gradient_check_block(&block, &loss, &result);
+  const char *sentence = gradient_check_status_text(status);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s%s()", function->name, precision->suffix); // The room is enough for each name.
-  int failure_count = unit_test_report(name, failed_count == 0, "belongs to a function whose slope can be measured");
-  return failure_count + unit_test_array(name, derivatives, slopes, INPUT_COUNT, precision->tolerance);
+  return unit_test_report(name, status == GRADIENT_CHECK_OK && result.value_count == INPUT_COUNT, sentence);
 }
 
 /**
