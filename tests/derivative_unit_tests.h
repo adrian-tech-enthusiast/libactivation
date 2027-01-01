@@ -21,13 +21,15 @@
 #ifndef DERIVATIVE_UNIT_TESTS_H
 #define DERIVATIVE_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Compare the derivatives of the sigmoid, tanh and GELU with the slopes of the three functions,
  * in the three precisions.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_derivative_unit_tests(void);
+size_t run_derivative_unit_tests(void);
 
 #endif // DERIVATIVE_UNIT_TESTS_H

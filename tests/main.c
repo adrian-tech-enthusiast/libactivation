@@ -24,15 +24,17 @@
 #include "gelu_unit_tests.h"
 #include "known_value_unit_tests.h"
 #include "softmax_unit_tests.h"
+#include "status_unit_tests.h"
 
 /**
  * The groups of tests, in the order in which they run.
  */
 static const struct unit_test_group groups[] = {
-  {"the functions of one number", run_known_value_unit_tests},
-  {"the derivatives and the slopes of their functions", run_derivative_unit_tests},
-  {"GELU and its derivative in one call", run_gelu_unit_tests},
-  {"softmax", run_softmax_unit_tests},
+  {"the functions of one number", run_known_value_unit_tests, NULL},
+  {"the derivatives and the slopes of their functions", run_derivative_unit_tests, NULL},
+  {"GELU and its derivative in one call", run_gelu_unit_tests, NULL},
+  {"softmax", run_softmax_unit_tests, NULL},
+  {"the sentences for the statuses", run_status_unit_tests, NULL},
 };
 
 /**
@@ -42,5 +44,5 @@ static const struct unit_test_group groups[] = {
  *   EXIT_SUCCESS when all of them pass; otherwise EXIT_FAILURE.
  */
 int main(void) {
-  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]));
 }

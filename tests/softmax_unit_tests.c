@@ -24,10 +24,14 @@
 
 #include <float.h>
 #include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_long_double.h>
 #include "../include/activation.h"
+#include "../include/activation_float.h"
+#include "../include/activation_long_double.h"
 #include "softmax_unit_tests.h"
 
 /**
@@ -38,7 +42,7 @@
 /**
  * The place of an array that is missing: the call gets NULL.
  */
-#define MISSING (-1)
+#define MISSING SIZE_MAX
 
 /**
  * What stands behind the scores before a call. No probability has this value.
@@ -93,23 +97,23 @@ struct softmax_call {
   /**
    * Where the scores begin, or MISSING.
    *
-   * @var int score_place.
+   * @var size_t score_place.
    */
-  int score_place;
+  size_t score_place;
 
   /**
    * Where the results begin, or MISSING.
    *
-   * @var int output_place.
+   * @var size_t output_place.
    */
-  int output_place;
+  size_t output_place;
 
   /**
-   * The length that the function is told.
+   * How many scores the function is told.
    *
-   * @var int len.
+   * @var size_t count.
    */
-  int len;
+  size_t count;
 };
 
 /**
@@ -133,6 +137,26 @@ struct softmax_result {
 };
 
 /**
+ * A call that is refused.
+ */
+struct softmax_refusal {
+
+  /**
+   * The call.
+   *
+   * @var struct softmax_call call.
+   */
+  struct softmax_call call;
+
+  /**
+   * The answer.
+   *
+   * @var enum activation_status status.
+   */
+  enum activation_status status;
+};
+
+/**
  * Call softmax in one of the precisions.
  *
  * @param const struct softmax_call *call
@@ -140,10 +164,10 @@ struct softmax_result {
  * @param long double *room
  *   Receives what the room holds afterwards.
  *
- * @return int
- *   0 when the function gave its output back, 1 when it gave NULL.
+ * @return enum activation_status
+ *   What the function answered.
  */
-typedef int (*softmax_function)(const struct softmax_call *call, long double *room);
+typedef enum activation_status (*softmax_function)(const struct softmax_call *call, long double *room);
 
 /**
  * A precision: its function, and how exact it is.
@@ -192,20 +216,21 @@ static const struct softmax_result softmax_results[] = {
 /**
  * The calls that are refused.
  */
-static const struct softmax_call refused_calls[] = {
-  {"no scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, MISSING, 3, 3},
-  {"no place for the results", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 3},
-  {"a length of 0", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 0},
-  {"a length of -1", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, -1},
-  {"NaN as the first score", {NAN, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
-  {"NaN between two scores", {1.0L, NAN, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
-  {"NaN as the last score", {1.0L, 2.0L, NAN, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
-  {"a score of +infinity", {1.0L, INFINITY, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
-  {"scores that are all -infinity", {-INFINITY, -INFINITY, -INFINITY, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3},
-  {"results that begin at the second score", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 1, 3},
-  {"results that begin at the last score", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 2, 3},
-  {"results that end at the first score", {UNTOUCHED, UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED}, 2, 0, 3},
-  {"results that end at the second score", {UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED}, 1, 0, 3},
+static const struct softmax_refusal refused_calls[] = {
+  {{"no scores", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, MISSING, 3, 3}, ACTIVATION_BAD_ARGUMENT},
+  {{"no place for the results", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 3}, ACTIVATION_BAD_ARGUMENT},
+  {{"a count of 0", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 0}, ACTIVATION_BAD_ARGUMENT},
+  {{"NaN as the first score", {NAN, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, ACTIVATION_NOT_FINITE},
+  {{"NaN between two scores", {1.0L, NAN, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, ACTIVATION_NOT_FINITE},
+  {{"NaN as the last score", {1.0L, 2.0L, NAN, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, ACTIVATION_NOT_FINITE},
+  {{"a score of +infinity", {1.0L, INFINITY, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, ACTIVATION_NOT_FINITE},
+  {{"scores that are all -infinity", {-INFINITY, -INFINITY, -INFINITY, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, ACTIVATION_NOT_FINITE},
+  {{"NaN between two scores, and the results in their place", {1.0L, NAN, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 0, 3}, ACTIVATION_NOT_FINITE},
+  {{"a score of +infinity behind the results", {UNTOUCHED, 1.0L, UNTOUCHED, INFINITY, 2.0L, UNTOUCHED}, 3, 1, 2}, ACTIVATION_NOT_FINITE},
+  {{"results that begin at the second score", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 1, 3}, ACTIVATION_BAD_ARGUMENT},
+  {{"results that begin at the last score", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 2, 3}, ACTIVATION_BAD_ARGUMENT},
+  {{"results that end at the first score", {UNTOUCHED, UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED}, 2, 0, 3}, ACTIVATION_BAD_ARGUMENT},
+  {{"results that end at the second score", {UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED}, 1, 0, 3}, ACTIVATION_BAD_ARGUMENT},
 };
 
 /**
@@ -216,21 +241,21 @@ static const struct softmax_call refused_calls[] = {
  * @param long double *room
  *   Receives what the room holds afterwards.
  *
- * @return int
- *   0 when the function gave its output back, 1 when it gave NULL.
+ * @return enum activation_status
+ *   What the function answered.
  */
-static int run_softmax(const struct softmax_call *call, long double *room) {
+static enum activation_status run_softmax(const struct softmax_call *call, long double *room) {
   double values[ROOM_SIZE];
-  for (int i = 0; i < ROOM_SIZE; i++) {
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
     values[i] = (double)call->room[i];
   }
   const double *scores = (call->score_place == MISSING) ? NULL : &values[call->score_place];
   double *output = (call->output_place == MISSING) ? NULL : &values[call->output_place];
-  const double *result = activation_softmax(scores, output, call->len);
-  for (int i = 0; i < ROOM_SIZE; i++) {
+  enum activation_status status = activation_softmax(scores, output, call->count);
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
     room[i] = (long double)values[i];
   }
-  return result == NULL || result != output;
+  return status;
 }
 
 /**
@@ -241,21 +266,21 @@ static int run_softmax(const struct softmax_call *call, long double *room) {
  * @param long double *room
  *   Receives what the room holds afterwards.
  *
- * @return int
- *   0 when the function gave its output back, 1 when it gave NULL.
+ * @return enum activation_status
+ *   What the function answered.
  */
-static int run_softmaxf(const struct softmax_call *call, long double *room) {
+static enum activation_status run_softmaxf(const struct softmax_call *call, long double *room) {
   float values[ROOM_SIZE];
-  for (int i = 0; i < ROOM_SIZE; i++) {
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
     values[i] = (float)call->room[i];
   }
   const float *scores = (call->score_place == MISSING) ? NULL : &values[call->score_place];
   float *output = (call->output_place == MISSING) ? NULL : &values[call->output_place];
-  const float *result = activation_softmaxf(scores, output, call->len);
-  for (int i = 0; i < ROOM_SIZE; i++) {
+  enum activation_status status = activation_softmaxf(scores, output, call->count);
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
     room[i] = (long double)values[i];
   }
-  return result == NULL || result != output;
+  return status;
 }
 
 /**
@@ -266,17 +291,17 @@ static int run_softmaxf(const struct softmax_call *call, long double *room) {
  * @param long double *room
  *   Receives what the room holds afterwards.
  *
- * @return int
- *   0 when the function gave its output back, 1 when it gave NULL.
+ * @return enum activation_status
+ *   What the function answered.
  */
-static int run_softmaxl(const struct softmax_call *call, long double *room) {
-  for (int i = 0; i < ROOM_SIZE; i++) {
+static enum activation_status run_softmaxl(const struct softmax_call *call, long double *room) {
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
     room[i] = call->room[i];
   }
   const long double *scores = (call->score_place == MISSING) ? NULL : &room[call->score_place];
   long double *output = (call->output_place == MISSING) ? NULL : &room[call->output_place];
-  const long double *result = activation_softmaxl(scores, output, call->len);
-  return result == NULL || result != output;
+  enum activation_status status = activation_softmaxl(scores, output, call->count);
+  return status;
 }
 
 /**
@@ -289,16 +314,16 @@ static int run_softmaxl(const struct softmax_call *call, long double *room) {
  * @param double epsilon
  *   The epsilon of the precision.
  *
- * @return int
- *   1 when it does, otherwise 0.
+ * @return bool
+ *   true when it does.
  */
-static int has_values(const long double *room, const long double *expected, double epsilon) {
-  int right_count = 0;
-  for (int i = 0; i < ROOM_SIZE; i++) {
+static bool has_values(const long double *room, const long double *expected, double epsilon) {
+  size_t right_count = 0;
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
     long double difference = fabsl(room[i] - expected[i]);
     long double allowed = fabsl(expected[i]) * (long double)(epsilon * EPSILON_COUNT);
-    int is_same = unit_test_is_same_numberl(room[i], expected[i]);
-    right_count += is_same || difference <= allowed;
+    bool is_same = unit_test_is_same_numberl(room[i], expected[i]);
+    right_count += (is_same || difference <= allowed) ? 1 : 0;
   }
   return right_count == ROOM_SIZE;
 }
@@ -309,40 +334,60 @@ static int has_values(const long double *room, const long double *expected, doub
  * @param const struct softmax_precision *precision
  *   The precision.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_results(const struct softmax_precision *precision) {
-  int failure_count = 0;
+static size_t check_results(const struct softmax_precision *precision) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(softmax_results) / sizeof(softmax_results[0]); i++) {
     const struct softmax_result *test = &softmax_results[i];
     long double room[ROOM_SIZE];
-    int is_refused = precision->run(&test->call, room);
-    int is_right = has_values(room, test->expected, precision->epsilon);
-    failure_count += unit_test_report(precision->name, is_refused == 0 && is_right != 0, test->call.name);
+    enum activation_status status = precision->run(&test->call, room);
+    bool is_right = has_values(room, test->expected, precision->epsilon);
+    failure_count += unit_test_report(precision->name, test->call.name, status == ACTIVATION_OK && is_right);
   }
   return failure_count;
 }
 
 /**
- * Make each call that is refused: the room holds the same as before.
+ * Give what the room has to hold after a refused call. When the scores are the reason, NaN stands
+ * in the place of every probability. Otherwise the room is as it was.
+ *
+ * @param const struct softmax_refusal *refusal
+ *   The call and its answer.
+ * @param long double *expected
+ *   Receives the values of the room.
+ */
+static void expect_refusal(const struct softmax_refusal *refusal, long double *expected) {
+  const struct softmax_call *call = &refusal->call;
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
+    bool is_probability = (i >= call->output_place && i < call->output_place + call->count);
+    expected[i] = (refusal->status == ACTIVATION_NOT_FINITE && is_probability) ? (long double)NAN : call->room[i];
+  }
+}
+
+/**
+ * Make each call that is refused, and look at the whole room afterwards.
  *
  * @param const struct softmax_precision *precision
  *   The precision.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_refusals(const struct softmax_precision *precision) {
-  int failure_count = 0;
+static size_t check_refusals(const struct softmax_precision *precision) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(refused_calls) / sizeof(refused_calls[0]); i++) {
-    const struct softmax_call *call = &refused_calls[i];
+    const struct softmax_refusal *refusal = &refused_calls[i];
+    long double expected[ROOM_SIZE];
+    expect_refusal(refusal, expected);
     long double room[ROOM_SIZE];
-    int is_refused = precision->run(call, room);
-    int is_unchanged = has_values(room, call->room, 0.0);
+    enum activation_status status = precision->run(&refusal->call, room);
+    bool is_right = has_values(room, expected, 0.0);
+    const char *what = (refusal->status == ACTIVATION_NOT_FINITE) ? "every probability is NaN" : "nothing is written";
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "%s: refused, and nothing is written", call->name); // The room is enough for each name.
-    failure_count += unit_test_report(precision->name, is_refused != 0 && is_unchanged != 0, name);
+    (void)snprintf(name, sizeof(name), "%s: refused, and %s", refusal->call.name, what); // The room is enough for each name.
+    failure_count += unit_test_report(precision->name, name, status == refusal->status && is_right);
   }
   return failure_count;
 }
@@ -350,21 +395,22 @@ static int check_refusals(const struct softmax_precision *precision) {
 /**
  * Add up the probabilities of a long vector of floats.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_long_vector(void) {
+static size_t check_long_vector(void) {
+  struct unit_test_tolerance tolerance = unit_test_within(1e-6);
   static float values[MANY_SCORES];
-  for (int i = 0; i < MANY_SCORES; i++) {
+  for (size_t i = 0; i < MANY_SCORES; i++) {
     values[i] = (float)(i % 3) / 8.0F;
   }
-  const float *result = activation_softmaxf(values, values, MANY_SCORES);
+  enum activation_status status = activation_softmaxf(values, values, MANY_SCORES);
   double sum = 0.0;
-  for (int i = 0; i < MANY_SCORES; i++) {
+  for (size_t i = 0; i < MANY_SCORES; i++) {
     sum += (double)values[i];
   }
-  int failure_count = unit_test_report("activation_softmaxf() of a million scores", result == values, "gives its output back");
-  failure_count += unit_test_value("the sum of a million probabilities", sum, 1.0, 1e-6);
+  size_t failure_count = unit_test_report("activation_softmaxf() of a million scores", "works", status == ACTIVATION_OK);
+  failure_count += unit_test_close_value("the sum of a million probabilities", tolerance, sum, 1.0);
   return failure_count;
 }
 
@@ -372,83 +418,103 @@ static int check_long_vector(void) {
  * Ask for the probabilities of a thousand doubles. Their scores are 0, 1/8 and 2/8 in turns, so
  * there are three probabilities.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_thousand_scores(void) {
+static size_t check_thousand_scores(void) {
+  struct unit_test_tolerance tolerance_1 = unit_test_within(1e-16);
+  struct unit_test_tolerance tolerance_2 = unit_test_within(1e-13);
   static const double expected[] = {0.0008780256444988428685130382981548540778531, 0.0009949334008168669766489046985431737694868, 0.001127407244040149485563243074478684302576};
   static double values[THOUSAND_SCORES];
-  for (int i = 0; i < THOUSAND_SCORES; i++) {
+  for (size_t i = 0; i < THOUSAND_SCORES; i++) {
     values[i] = (double)(i % 3) / 8.0;
   }
-  const double *result = activation_softmax(values, values, THOUSAND_SCORES);
+  enum activation_status status = activation_softmax(values, values, THOUSAND_SCORES);
   double sum = 0.0;
-  int right_count = 0;
-  for (int i = 0; i < THOUSAND_SCORES; i++) {
+  size_t right_count = 0;
+  for (size_t i = 0; i < THOUSAND_SCORES; i++) {
     sum += values[i];
-    right_count += unit_test_is_close(values[i], expected[i % 3], 1e-16);
+    right_count += unit_test_is_close(tolerance_1, values[i], expected[i % 3]) ? 1 : 0;
   }
-  int failure_count = unit_test_report("activation_softmax() of a thousand scores", result == values && right_count == THOUSAND_SCORES, "gives each probability");
-  return failure_count + unit_test_value("the sum of a thousand probabilities", sum, 1.0, 1e-13);
+  size_t failure_count = unit_test_report("activation_softmax() of a thousand scores", "gives each probability", status == ACTIVATION_OK && right_count == THOUSAND_SCORES);
+  return failure_count + unit_test_close_value("the sum of a thousand probabilities", tolerance_2, sum, 1.0);
 }
 
 /**
  * Ask for the same probabilities of long doubles.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_thousand_scoresl(void) {
+static size_t check_thousand_scoresl(void) {
+  struct unit_test_tolerance tolerance_1 = unit_test_within(1e-16);
+  struct unit_test_tolerance tolerance_2 = unit_test_within(1e-13);
   static const long double expected[] = {0.0008780256444988428685130382981548540778531L, 0.0009949334008168669766489046985431737694868L, 0.001127407244040149485563243074478684302576L};
   static long double values[THOUSAND_SCORES];
-  for (int i = 0; i < THOUSAND_SCORES; i++) {
+  for (size_t i = 0; i < THOUSAND_SCORES; i++) {
     values[i] = (long double)(i % 3) / 8.0L;
   }
-  const long double *result = activation_softmaxl(values, values, THOUSAND_SCORES);
+  enum activation_status status = activation_softmaxl(values, values, THOUSAND_SCORES);
   long double sum = 0.0L;
-  int right_count = 0;
-  for (int i = 0; i < THOUSAND_SCORES; i++) {
+  size_t right_count = 0;
+  for (size_t i = 0; i < THOUSAND_SCORES; i++) {
     sum += values[i];
-    right_count += unit_test_is_closel(values[i], expected[i % 3], 1e-16L);
+    right_count += unit_test_is_closel(tolerance_1, values[i], expected[i % 3]) ? 1 : 0;
   }
-  int failure_count = unit_test_report("activation_softmaxl() of a thousand scores", result == values && right_count == THOUSAND_SCORES, "gives each probability");
-  return failure_count + unit_test_valuel("the sum of a thousand long probabilities", sum, 1.0L, 1e-13L);
+  size_t failure_count = unit_test_report("activation_softmaxl() of a thousand scores", "gives each probability", status == ACTIVATION_OK && right_count == THOUSAND_SCORES);
+  return failure_count + unit_test_close_valuel("the sum of a thousand long probabilities", tolerance_2, sum, 1.0L);
+}
+
+/**
+ * Ask for the probabilities of the largest long double and 0. A double has no room for that score,
+ * where the two types differ.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_largest_scorel(void) {
+  const long double scores[] = {LDBL_MAX, 0.0L};
+  long double probabilities[] = {UNTOUCHED, UNTOUCHED};
+  enum activation_status status = activation_softmaxl(scores, probabilities, 2);
+  bool is_right = unit_test_is_same_numberl(probabilities[0], 1.0L) && unit_test_is_same_numberl(probabilities[1], 0.0L);
+  return unit_test_report("activation_softmaxl() of the largest long double", "gives 1 and 0", status == ACTIVATION_OK && is_right);
 }
 
 /**
  * Check that two arrays are refused when the last value of one is the first one of the other.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_far_shift(void) {
+static size_t check_far_shift(void) {
   double values[2 * FAR_COUNT] = {0.0};
   float valuesf[2 * FAR_COUNT] = {0.0F};
   long double valuesl[2 * FAR_COUNT] = {0.0L};
-  int last = FAR_COUNT - 1;
-  int is_refused = activation_softmax(values, &values[last], FAR_COUNT) == NULL && activation_softmax(&values[last], values, FAR_COUNT) == NULL;
-  int is_refusedf = activation_softmaxf(valuesf, &valuesf[last], FAR_COUNT) == NULL && activation_softmaxf(&valuesf[last], valuesf, FAR_COUNT) == NULL;
-  int is_refusedl = activation_softmaxl(valuesl, &valuesl[last], FAR_COUNT) == NULL && activation_softmaxl(&valuesl[last], valuesl, FAR_COUNT) == NULL;
-  int failure_count = unit_test_report("activation_softmax()", is_refused, "refuses 100 scores that share one value with the results");
-  failure_count += unit_test_report("activation_softmaxf()", is_refusedf, "refuses 100 scores that share one value with the results");
-  return failure_count + unit_test_report("activation_softmaxl()", is_refusedl, "refuses 100 scores that share one value with the results");
+  size_t last = FAR_COUNT - 1;
+  bool is_refused = activation_softmax(values, &values[last], FAR_COUNT) == ACTIVATION_BAD_ARGUMENT && activation_softmax(&values[last], values, FAR_COUNT) == ACTIVATION_BAD_ARGUMENT;
+  bool is_refusedf = activation_softmaxf(valuesf, &valuesf[last], FAR_COUNT) == ACTIVATION_BAD_ARGUMENT && activation_softmaxf(&valuesf[last], valuesf, FAR_COUNT) == ACTIVATION_BAD_ARGUMENT;
+  bool is_refusedl = activation_softmaxl(valuesl, &valuesl[last], FAR_COUNT) == ACTIVATION_BAD_ARGUMENT && activation_softmaxl(&valuesl[last], valuesl, FAR_COUNT) == ACTIVATION_BAD_ARGUMENT;
+  size_t failure_count = unit_test_report("activation_softmax()", "refuses 100 scores that share one value with the results", is_refused);
+  failure_count += unit_test_report("activation_softmaxf()", "refuses 100 scores that share one value with the results", is_refusedf);
+  return failure_count + unit_test_report("activation_softmaxl()", "refuses 100 scores that share one value with the results", is_refusedl);
 }
 
 /** {@inheritdoc} */
-int run_softmax_unit_tests(void) {
+size_t run_softmax_unit_tests(void) {
   double long_epsilon = unit_test_long_double_epsilon();
   const struct softmax_precision precisions[] = {
     {"activation_softmax()", run_softmax, DBL_EPSILON},
     {"activation_softmaxf()", run_softmaxf, (double)FLT_EPSILON},
     {"activation_softmaxl()", run_softmaxl, long_epsilon},
   };
-  int failure_count = check_long_vector();
+  size_t failure_count = check_long_vector();
   failure_count += check_thousand_scores();
   failure_count += check_thousand_scoresl();
+  failure_count += check_largest_scorel();
   failure_count += check_far_shift();
   for (size_t i = 0; i < sizeof(precisions) / sizeof(precisions[0]); i++) {
     failure_count += check_results(&precisions[i]);
     failure_count += check_refusals(&precisions[i]);
   }
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

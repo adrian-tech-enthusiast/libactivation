@@ -2,6 +2,26 @@
 
 What a program has to change for each new major version of libactivation, with the newest first.
 
+## From version 3 to version 4
+
+**Look at each call of `activation_softmax()` first.** It gave a pointer, and NULL when it refused.
+Now it gives an `enum activation_status`, and `ACTIVATION_OK` is 0. So
+`if (activation_softmax(...))` still compiles, and means the opposite. The compiler warns about a
+comparison with NULL. The same holds for `activation_softmaxf()` and `activation_softmaxl()`.
+
+| Version 3 | Version 4 |
+|---|---|
+| `activation_softmax(scores, output, count) != NULL` | `activation_softmax(scores, probabilities, count) == ACTIVATION_OK` |
+| an `int` as the count | a `size_t` |
+| `activation_sigmoidf()`, `activation_sigmoidl()` and each other function for `float` or `long double` | the same, with `#include <activation_float.h>` or `#include <activation_long_double.h>` |
+
+When the scores have no answer, softmax writes NaN into every probability. Version 3 left what was
+there before. A call with a wrong argument still writes nothing.
+
+The library is four headers now. Install all of them, and version 2 of
+[libnum](https://github.com/adrian-tech-enthusiast/libnum) first. Every result that is a number has the
+same bits as before.
+
 ## From version 2 to version 3
 
 Three helpers are functions of [libnum](https://github.com/adrian-tech-enthusiast/libnum) now, which
