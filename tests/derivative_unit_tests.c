@@ -65,16 +65,16 @@ struct derived_function {
   /**
    * The function for double.
    *
-   * @var double_function value.
+   * @var activation_function value.
    */
-  double_function value;
+  activation_function value;
 
   /**
    * Its derivative.
    *
-   * @var double_function derivative.
+   * @var activation_function derivative.
    */
-  double_function derivative;
+  activation_function derivative;
 
   /**
    * The function for float.

@@ -22,18 +22,7 @@
 #define FUNCTION_TYPES_H
 
 /**
- * A function of one number, for double.
- *
- * @param double x
- *   The number.
- *
- * @return double
- *   The result.
- */
-typedef double (*double_function)(double x);
-
-/**
- * The same for float.
+ * A function of one number for float, as activation_function of the library is for double.
  *
  * @param float x
  *   The number.

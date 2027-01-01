@@ -62,6 +62,18 @@
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs the usual double of 64 bits (IEEE 754): its results would be rounded in another way");
 
 /**
+ * An activation function that takes one number, such as activation_tanh, for a program that lets
+ * its caller choose one.
+ *
+ * @param double x
+ *   The number.
+ *
+ * @return double
+ *   The value of the function.
+ */
+typedef double (*activation_function)(double x);
+
+/**
  * The identity function.
  *
  * 1. Definition:

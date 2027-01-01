@@ -83,9 +83,9 @@ struct known_function {
   /**
    * The function for double.
    *
-   * @var double_function for_double.
+   * @var activation_function for_double.
    */
-  double_function for_double;
+  activation_function for_double;
 
   /**
    * The function for float.
