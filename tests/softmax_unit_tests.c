@@ -461,6 +461,21 @@ static int check_thousand_scoresl(void) {
 }
 
 /**
+ * Ask for the probabilities of the largest long double and 0. A double has no room for that score,
+ * where the two types differ.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_largest_scorel(void) {
+  const long double scores[] = {LDBL_MAX, 0.0L};
+  long double probabilities[] = {UNTOUCHED, UNTOUCHED};
+  enum activation_status status = activation_softmaxl(scores, probabilities, 2);
+  bool is_right = unit_test_is_same_numberl(probabilities[0], 1.0L) && unit_test_is_same_numberl(probabilities[1], 0.0L);
+  return unit_test_report("activation_softmaxl() of the largest long double", status == ACTIVATION_OK && is_right, "gives 1 and 0");
+}
+
+/**
  * Check that two arrays are refused when the last value of one is the first one of the other.
  *
  * @return int
@@ -490,6 +505,7 @@ int run_softmax_unit_tests(void) {
   int failure_count = check_long_vector();
   failure_count += check_thousand_scores();
   failure_count += check_thousand_scoresl();
+  failure_count += check_largest_scorel();
   failure_count += check_far_shift();
   for (size_t i = 0; i < sizeof(precisions) / sizeof(precisions[0]); i++) {
     failure_count += check_results(&precisions[i]);
