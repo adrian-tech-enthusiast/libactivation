@@ -169,6 +169,40 @@ static inline long double activation_internal_normal_densityl(long double x) {
 }
 
 /**
+ * Calculate twice the normal distribution's probability below x, which is erfc(-x / sqrt(2)); a
+ * part of GELU and of its derivative.
+ *
+ * @param long double x
+ *   The long double value.
+ *
+ * @return long double
+ *   Twice the probability.
+ */
+static inline long double activation_internal_doubled_normal_cdfl(long double x) {
+  // sqrt(2), with enough digits for a long double of 113 bits too.
+  long double root_two = 1.41421356237309504880168872420969807857L;
+  long double scaled_x = -x / root_two;
+  return erfcl(scaled_x);
+}
+
+/**
+ * Calculate the derivative of GELU from a probability that is known already.
+ *
+ * @param long double x
+ *   The long double value.
+ * @param long double doubled_cdf
+ *   What activation_internal_doubled_normal_cdfl() gives for x.
+ *
+ * @return long double
+ *   The derivative.
+ */
+static inline long double activation_internal_gelu_derivativel(long double x, long double doubled_cdf) {
+  long double normal_cdf = 0.5L * doubled_cdf;
+  long double normal_density = activation_internal_normal_densityl(x);
+  return normal_cdf + num_weighl(x, normal_density);
+}
+
+/**
  * Calculate the GELU(x) value for a long double, and its derivative there.
  *
  * Both need the same erfc(), which takes most of the time, and this function calls it once.
@@ -183,16 +217,9 @@ static inline long double activation_internal_normal_densityl(long double x) {
  *   The GELU value.
  */
 static inline long double activation_gelu_with_derivativel(long double x, long double *derivative_out) {
-  // sqrt(2), with enough digits for a long double of 113 bits too.
-  long double root_two = 1.41421356237309504880168872420969807857L;
-  long double scaled_x = -x / root_two;
-
-  // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
-  long double doubled_cdf = erfcl(scaled_x);
+  long double doubled_cdf = activation_internal_doubled_normal_cdfl(x);
   if (derivative_out != NULL) {
-    long double normal_cdf = 0.5L * doubled_cdf;
-    long double normal_density = activation_internal_normal_densityl(x);
-    *derivative_out = normal_cdf + num_weighl(x, normal_density);
+    *derivative_out = activation_internal_gelu_derivativel(x, doubled_cdf);
   }
   long double half_x = 0.5L * x;
   return num_weighl(half_x, doubled_cdf);
@@ -221,9 +248,8 @@ static inline long double activation_gelul(long double x) {
  *   The derivative value of the GELU function for the given long double.
  */
 static inline long double activation_gelu_derivativel(long double x) {
-  long double derivative = 0.0L;
-  (void)activation_gelu_with_derivativel(x, &derivative); // Only the derivative is asked for.
-  return derivative;
+  long double doubled_cdf = activation_internal_doubled_normal_cdfl(x);
+  return activation_internal_gelu_derivativel(x, doubled_cdf);
 }
 
 /**

@@ -56,7 +56,7 @@ library comes first, because this one includes its headers:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.0.0) or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -66,10 +66,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is four headers: each function is `static inline`, so there is no library file. The
 newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). These commands
-install version 4.0.0:
+install version 4.0.1:
 
 ```bash
-VERSION=v4.0.0
+VERSION=v4.0.1
 for header in activation activation_float activation_long_double activation_status_codes; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
