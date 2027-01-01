@@ -225,6 +225,8 @@ static const struct softmax_refusal refused_calls[] = {
   {{"NaN as the last score", {1.0L, 2.0L, NAN, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, ACTIVATION_NOT_FINITE},
   {{"a score of +infinity", {1.0L, INFINITY, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, ACTIVATION_NOT_FINITE},
   {{"scores that are all -infinity", {-INFINITY, -INFINITY, -INFINITY, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 3}, ACTIVATION_NOT_FINITE},
+  {{"NaN between two scores, and the results in their place", {1.0L, NAN, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 0, 3}, ACTIVATION_NOT_FINITE},
+  {{"a score of +infinity behind the results", {UNTOUCHED, 1.0L, UNTOUCHED, INFINITY, 2.0L, UNTOUCHED}, 3, 1, 2}, ACTIVATION_NOT_FINITE},
   {{"results that begin at the second score", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 1, 3}, ACTIVATION_BAD_ARGUMENT},
   {{"results that begin at the last score", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 2, 3}, ACTIVATION_BAD_ARGUMENT},
   {{"results that end at the first score", {UNTOUCHED, UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED}, 2, 0, 3}, ACTIVATION_BAD_ARGUMENT},
@@ -348,7 +350,24 @@ static int check_results(const struct softmax_precision *precision) {
 }
 
 /**
- * Make each call that is refused: the room holds the same as before.
+ * Give what the room has to hold after a refused call. When the scores are the reason, NaN stands
+ * in the place of every probability. Otherwise the room is as it was.
+ *
+ * @param const struct softmax_refusal *refusal
+ *   The call and its answer.
+ * @param long double *expected
+ *   Receives the values of the room.
+ */
+static void expect_refusal(const struct softmax_refusal *refusal, long double *expected) {
+  const struct softmax_call *call = &refusal->call;
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
+    bool is_probability = (i >= call->output_place && i < call->output_place + call->count);
+    expected[i] = (refusal->status == ACTIVATION_NOT_FINITE && is_probability) ? (long double)NAN : call->room[i];
+  }
+}
+
+/**
+ * Make each call that is refused, and look at the whole room afterwards.
  *
  * @param const struct softmax_precision *precision
  *   The precision.
@@ -359,13 +378,16 @@ static int check_results(const struct softmax_precision *precision) {
 static int check_refusals(const struct softmax_precision *precision) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(refused_calls) / sizeof(refused_calls[0]); i++) {
-    const struct softmax_call *call = &refused_calls[i].call;
+    const struct softmax_refusal *refusal = &refused_calls[i];
+    long double expected[ROOM_SIZE];
+    expect_refusal(refusal, expected);
     long double room[ROOM_SIZE];
-    enum activation_status status = precision->run(call, room);
-    bool is_unchanged = has_values(room, call->room, 0.0);
+    enum activation_status status = precision->run(&refusal->call, room);
+    bool is_right = has_values(room, expected, 0.0);
+    const char *what = (refusal->status == ACTIVATION_NOT_FINITE) ? "every probability is NaN" : "nothing is written";
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "%s: refused, and nothing is written", call->name); // The room is enough for each name.
-    failure_count += unit_test_report(precision->name, status == refused_calls[i].status && is_unchanged, name);
+    (void)snprintf(name, sizeof(name), "%s: refused, and %s", refusal->call.name, what); // The room is enough for each name.
+    failure_count += unit_test_report(precision->name, status == refusal->status && is_right, name);
   }
   return failure_count;
 }

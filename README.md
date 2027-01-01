@@ -21,7 +21,8 @@ place each function's code where it is called.
   is its probability less its target.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
 - **A reason for each refusal:** softmax answers with a status, and `activation_status_text()` has a
-  sentence for it.
+  sentence for it. When the scores have no answer, every probability is NaN, so no old one can
+  be taken for a new one.
 - **Nothing to link but the math library:** no library file, no global state, no allocation. Only
   the functions of the C library leave a trace: `exp()` and `erfc()` may set `errno` and the
   floating-point flags when a result is too small for its type.
@@ -108,11 +109,11 @@ GELU:    -0.154269
 Softmax turns scores into probabilities: none is negative, and they add up to 1. The output may be
 the array of the scores. The answer says whether it worked:
 
-| Status | When | The output |
+| Status | When | What stands in the output |
 |---|---|---|
 | `ACTIVATION_OK` | it worked | the probabilities |
 | `ACTIVATION_BAD_ARGUMENT` | an array is NULL, the count is 0, or the two arrays share only a part of their values | what was there before |
-| `ACTIVATION_NOT_FINITE` | a score is NaN or +infinity, or every score is -infinity | what was there before |
+| `ACTIVATION_NOT_FINITE` | a score is NaN or +infinity, or every score is -infinity | NaN for every probability |
 
 ```c
 #include <stdio.h>
@@ -180,12 +181,13 @@ Each of the three headers with functions has the same six parts, in this order:
 | sigmoid | `activation_sigmoid()` and its derivative | nothing |
 | tanh | `activation_tanh()` and its derivative | its derivative is 4 times the one of the sigmoid at 2x |
 | GELU | `activation_gelu_with_derivative()` does the work, and the two others call it | `num_weigh()`, because the usual product of an infinity and 0 is NaN |
-| softmax | `activation_softmax()` | `num_are_shifted()` and `num_largest()` |
+| softmax | `activation_softmax()` | `num_are_shifted()`, `num_largest()` and `num_fill()` |
 
 This is the way of `activation_softmax()`:
 
 1. It refuses a missing array, a count of 0, and two arrays that share only a part of their values.
-2. It finds the largest score. When that isn't a finite number, there is no answer either.
+2. It finds the largest score. When that isn't a finite number, there is no answer either, and every
+   probability becomes NaN.
 3. It writes the exponential of each score less the largest one. So no exponential is above 1,
    however large the scores are.
 4. It divides each exponential by their sum.
