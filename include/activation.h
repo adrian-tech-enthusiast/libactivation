@@ -318,6 +318,40 @@ static inline double activation_internal_normal_density(double x) {
 }
 
 /**
+ * Calculate twice the normal distribution's probability below x, which is erfc(-x / sqrt(2)); a
+ * part of GELU and of its derivative.
+ *
+ * @param double x
+ *   The double value.
+ *
+ * @return double
+ *   Twice the probability.
+ */
+static inline double activation_internal_doubled_normal_cdf(double x) {
+  // sqrt(2), correctly rounded to a double.
+  double root_two = 1.4142135623730951;
+  double scaled_x = -x / root_two;
+  return erfc(scaled_x);
+}
+
+/**
+ * Calculate the derivative of GELU from a probability that is known already.
+ *
+ * @param double x
+ *   The double value.
+ * @param double doubled_cdf
+ *   What activation_internal_doubled_normal_cdf() gives for x.
+ *
+ * @return double
+ *   The derivative.
+ */
+static inline double activation_internal_gelu_derivative(double x, double doubled_cdf) {
+  double normal_cdf = 0.5 * doubled_cdf;
+  double normal_density = activation_internal_normal_density(x);
+  return normal_cdf + num_weigh(x, normal_density);
+}
+
+/**
  * Calculate the GELU(x) value for a double, and its derivative there.
  *
  * Both need the same erfc(), which takes most of the time, and this function calls it once.
@@ -332,16 +366,9 @@ static inline double activation_internal_normal_density(double x) {
  *   The GELU value.
  */
 static inline double activation_gelu_with_derivative(double x, double *derivative_out) {
-  // sqrt(2), correctly rounded to a double.
-  double root_two = 1.4142135623730951;
-  double scaled_x = -x / root_two;
-
-  // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
-  double doubled_cdf = erfc(scaled_x);
+  double doubled_cdf = activation_internal_doubled_normal_cdf(x);
   if (derivative_out != NULL) {
-    double normal_cdf = 0.5 * doubled_cdf;
-    double normal_density = activation_internal_normal_density(x);
-    *derivative_out = normal_cdf + num_weigh(x, normal_density);
+    *derivative_out = activation_internal_gelu_derivative(x, doubled_cdf);
   }
   double half_x = 0.5 * x;
   return num_weigh(half_x, doubled_cdf);
@@ -370,9 +397,8 @@ static inline double activation_gelu(double x) {
  *   The derivative value of the GELU function for the given double.
  */
 static inline double activation_gelu_derivative(double x) {
-  double derivative = 0.0;
-  (void)activation_gelu_with_derivative(x, &derivative); // Only the derivative is asked for.
-  return derivative;
+  double doubled_cdf = activation_internal_doubled_normal_cdf(x);
+  return activation_internal_gelu_derivative(x, doubled_cdf);
 }
 
 /**
