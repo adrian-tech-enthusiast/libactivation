@@ -50,7 +50,6 @@
 
 #include <float.h>
 #include <math.h>
-#include <stdbool.h>
 #include <stddef.h>
 #include <num.h>
 #include "activation_status_codes.h"
@@ -395,21 +394,6 @@ static inline double activation_gelu_derivative(double x) {
  */
 
 /**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param double x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool activation_internal_is_finite(double x) {
-  return x - x == 0;
-}
-
-/**
  * Write the exponential of each score, less the largest one; a step of activation_softmax().
  *
  * Without that difference, exp() overflows for a large score. With it, no exponential is
@@ -480,7 +464,7 @@ static inline enum activation_status activation_softmax(const double *scores, do
     return ACTIVATION_BAD_ARGUMENT;
   }
   double largest = num_largest(scores, count);
-  if (!activation_internal_is_finite(largest)) {
+  if (!num_is_finite(largest)) {
     num_fill((double)NAN, probabilities_out, count);
     return ACTIVATION_NOT_FINITE;
   }

@@ -26,7 +26,6 @@
 
 #include <float.h>
 #include <math.h>
-#include <stdbool.h>
 #include <stddef.h>
 #include <num_float.h>
 #include "activation_status_codes.h"
@@ -234,21 +233,6 @@ static inline float activation_gelu_derivativef(float x) {
 }
 
 /**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param float x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool activation_internal_is_finitef(float x) {
-  return x - x == 0;
-}
-
-/**
  * Write the exponential of each score, less the largest one; a step of activation_softmaxf().
  *
  * Without that difference, expf() overflows for a large score. With it, no exponential is
@@ -293,20 +277,6 @@ static inline void activation_internal_divide_by_sumf(double sum, float *values,
 }
 
 /**
- * Write NaN in the place of each probability; a step of activation_softmaxf().
- *
- * @param float *probabilities_out
- *   Receives the NaN.
- * @param size_t count
- *   How many there are.
- */
-static inline void activation_internal_write_nanf(float *probabilities_out, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    probabilities_out[i] = NAN;
-  }
-}
-
-/**
  * Turn scores into probabilities.
  *
  * A score may be -infinity: its probability is 0. The probabilities may take the place of the
@@ -334,8 +304,8 @@ static inline enum activation_status activation_softmaxf(const float *scores, fl
     return ACTIVATION_BAD_ARGUMENT;
   }
   float largest = num_largestf(scores, count);
-  if (!activation_internal_is_finitef(largest)) {
-    activation_internal_write_nanf(probabilities_out, count);
+  if (!num_is_finitef(largest)) {
+    num_fillf((float)NAN, probabilities_out, count);
     return ACTIVATION_NOT_FINITE;
   }
   double sum = activation_internal_write_exponentialsf(largest, scores, probabilities_out, count);
