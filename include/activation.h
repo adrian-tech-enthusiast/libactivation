@@ -29,8 +29,9 @@
  * code where they are called. A function with internal in its name is a step of another one, and
  * can change in each version. Every other function is for callers.
  *
- * Each function comes for double, for float with the suffix f, and for long double with the suffix
- * l.
+ * The same functions for float are in activation_float.h, and those for long double in
+ * activation_long_double.h. This header doesn't include them, because most programs calculate with
+ * double alone.
  *
  * No function keeps a state. But exp() and erfc() of the C library may set errno and the
  * floating-point flags when a result is too small for its type.
@@ -52,15 +53,12 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <num.h>
-#include <num_float.h>
-#include <num_long_double.h>
 #include "activation_status_codes.h"
 
 /**
  * What libactivation assumes about the machine. A compiler that has it otherwise
  * stops here with the message.
  */
-_Static_assert(FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128, "libactivation needs the usual float of 32 bits (IEEE 754): its results would be rounded in another way");
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs the usual double of 64 bits (IEEE 754): its results would be rounded in another way");
 
 /**
@@ -82,32 +80,6 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libactivation needs t
  *   The identity value.
  */
 static inline double activation_identity(double x) {
-  return x;
-}
-
-/**
- * Calculate the identity(x) value for a float.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The identity value.
- */
-static inline float activation_identityf(float x) {
-  return x;
-}
-
-/**
- * Calculate the identity(x) value for a long double.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The identity value.
- */
-static inline long double activation_identityl(long double x) {
   return x;
 }
 
@@ -135,34 +107,6 @@ static inline long double activation_identityl(long double x) {
  *   The ReLU value.
  */
 static inline double activation_relu(double x) {
-  // NaN isn't below 0, so it is given back.
-  return (x <= 0) ? 0 : x;
-}
-
-/**
- * Calculate the ReLU(x) function value for a given float.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The ReLU value.
- */
-static inline float activation_reluf(float x) {
-  // NaN isn't below 0, so it is given back.
-  return (x <= 0) ? 0 : x;
-}
-
-/**
- * Calculate the ReLU(x) function value for a given long double.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The ReLU value.
- */
-static inline long double activation_relul(long double x) {
   // NaN isn't below 0, so it is given back.
   return (x <= 0) ? 0 : x;
 }
@@ -228,72 +172,6 @@ static inline double activation_sigmoid_derivative(double x) {
 }
 
 /**
- * Calculate the sigmoid(x) value for a float.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The sigmoid value.
- */
-static inline float activation_sigmoidf(float x) {
-  if (x < 0) {
-    float exponential = expf(x);
-    return exponential / (1 + exponential);
-  }
-  return 1 / (1 + expf(-x));
-}
-
-/**
- * Calculate the derivative of the sigmoid(x) function for the given float.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The derivative value of the sigmoid function for the given float.
- */
-static inline float activation_sigmoid_derivativef(float x) {
-  float size = fabsf(x);
-  float exponential = expf(-size);
-  float denominator = 1 + exponential;
-  return exponential / (denominator * denominator);
-}
-
-/**
- * Calculate the sigmoid(x) value for a long double.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The sigmoid value.
- */
-static inline long double activation_sigmoidl(long double x) {
-  if (x < 0) {
-    long double exponential = expl(x);
-    return exponential / (1 + exponential);
-  }
-  return 1 / (1 + expl(-x));
-}
-
-/**
- * Calculate the derivative of the sigmoid(x) function for the given long double.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The derivative value of the sigmoid function for the given long double.
- */
-static inline long double activation_sigmoid_derivativel(long double x) {
-  long double size = fabsl(x);
-  long double exponential = expl(-size);
-  long double denominator = 1 + exponential;
-  return exponential / (denominator * denominator);
-}
-
-/**
  * Hyperbolic Tangent Function.
  *
  * tanh(x) is a nonlinear activation function, with its center at 0 and
@@ -340,58 +218,6 @@ static inline double activation_tanh(double x) {
  */
 static inline double activation_tanh_derivative(double x) {
   return 4 * activation_sigmoid_derivative(2 * x);
-}
-
-/**
- * Calculate the tanh(x) value for a float.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The tanh value.
- */
-static inline float activation_tanhf(float x) {
-  return tanhf(x);
-}
-
-/**
- * Calculate the derivative of the tanh(x) function for the given float.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The derivative value of the tanh function for the given float.
- */
-static inline float activation_tanh_derivativef(float x) {
-  return 4 * activation_sigmoid_derivativef(2 * x);
-}
-
-/**
- * Calculate the tanh(x) value for a long double.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The tanh value.
- */
-static inline long double activation_tanhl(long double x) {
-  return tanhl(x);
-}
-
-/**
- * Calculate the derivative of the tanh(x) function for the given long double.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The derivative value of the tanh function for the given long double.
- */
-static inline long double activation_tanh_derivativel(long double x) {
-  return 4 * activation_sigmoid_derivativel(2 * x);
 }
 
 /**
@@ -505,159 +331,6 @@ static inline double activation_gelu_derivative(double x) {
 }
 
 /**
- * Calculate the density of the standard normal distribution, exp(-x^2 / 2) / sqrt(2 * pi);
- * a part of the derivative of GELU.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The density.
- */
-static inline float activation_internal_normal_densityf(float x) {
-  // ISO C's math.h has no pi, so sqrt(2 * pi) stands here, correctly rounded to a float.
-  float sqrt_two_pi = 2.50662827F;
-  float squared_x = x * x;
-  float exponent = -0.5F * squared_x;
-  return expf(exponent) / sqrt_two_pi;
-}
-
-/**
- * Calculate the GELU(x) value for a float, and its derivative there.
- *
- * Both need the same erfc(), which takes most of the time, and this function calls it once.
- * The results are those of activation_geluf() and activation_gelu_derivativef().
- *
- * @param float x
- *   The float value.
- * @param float *derivative_out
- *   Receives the derivative. NULL leaves it out.
- *
- * @return float
- *   The GELU value.
- */
-static inline float activation_gelu_with_derivativef(float x, float *derivative_out) {
-  // sqrt(2), correctly rounded to a float.
-  float root_two = 1.41421356F;
-  float scaled_x = -x / root_two;
-
-  // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
-  float doubled_cdf = erfcf(scaled_x);
-  if (derivative_out != NULL) {
-    float normal_cdf = 0.5F * doubled_cdf;
-    float normal_density = activation_internal_normal_densityf(x);
-    *derivative_out = normal_cdf + num_weighf(x, normal_density);
-  }
-  float half_x = 0.5F * x;
-  return num_weighf(half_x, doubled_cdf);
-}
-
-/**
- * Calculate the GELU(x) value for a float.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The GELU value.
- */
-static inline float activation_geluf(float x) {
-  return activation_gelu_with_derivativef(x, NULL);
-}
-
-/**
- * Calculate the derivative of the GELU(x) function for the given float.
- *
- * @param float x
- *   The float value.
- *
- * @return float
- *   The derivative value of the GELU function for the given float.
- */
-static inline float activation_gelu_derivativef(float x) {
-  float derivative = 0.0F;
-  (void)activation_gelu_with_derivativef(x, &derivative); // Only the derivative is asked for.
-  return derivative;
-}
-
-/**
- * Calculate the density of the standard normal distribution, exp(-x^2 / 2) / sqrt(2 * pi);
- * a part of the derivative of GELU.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The density.
- */
-static inline long double activation_internal_normal_densityl(long double x) {
-  // ISO C's math.h has no pi, so sqrt(2 * pi) stands here. Its digits are enough for a long
-  // double with the 64 bits of x86, and for one with 113 bits.
-  long double sqrt_two_pi = 2.50662827463100050241576528481104525301L;
-  long double squared_x = x * x;
-  long double exponent = -0.5L * squared_x;
-  return expl(exponent) / sqrt_two_pi;
-}
-
-/**
- * Calculate the GELU(x) value for a long double, and its derivative there.
- *
- * Both need the same erfc(), which takes most of the time, and this function calls it once.
- * The results are those of activation_gelul() and activation_gelu_derivativel().
- *
- * @param long double x
- *   The long double value.
- * @param long double *derivative_out
- *   Receives the derivative. NULL leaves it out.
- *
- * @return long double
- *   The GELU value.
- */
-static inline long double activation_gelu_with_derivativel(long double x, long double *derivative_out) {
-  // sqrt(2), with enough digits for a long double of 113 bits too.
-  long double root_two = 1.41421356237309504880168872420969807857L;
-  long double scaled_x = -x / root_two;
-
-  // erfc(-x / sqrt(2)) is twice the normal distribution's probability below x.
-  long double doubled_cdf = erfcl(scaled_x);
-  if (derivative_out != NULL) {
-    long double normal_cdf = 0.5L * doubled_cdf;
-    long double normal_density = activation_internal_normal_densityl(x);
-    *derivative_out = normal_cdf + num_weighl(x, normal_density);
-  }
-  long double half_x = 0.5L * x;
-  return num_weighl(half_x, doubled_cdf);
-}
-
-/**
- * Calculate the GELU(x) value for a long double.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The GELU value.
- */
-static inline long double activation_gelul(long double x) {
-  return activation_gelu_with_derivativel(x, NULL);
-}
-
-/**
- * Calculate the derivative of the GELU(x) function for the given long double.
- *
- * @param long double x
- *   The long double value.
- *
- * @return long double
- *   The derivative value of the GELU function for the given long double.
- */
-static inline long double activation_gelu_derivativel(long double x) {
-  long double derivative = 0.0L;
-  (void)activation_gelu_with_derivativel(x, &derivative); // Only the derivative is asked for.
-  return derivative;
-}
-
-/**
  * Softmax Function.
  *
  * It turns scores into probabilities: each one is the share of its score's exponential in the
@@ -767,197 +440,6 @@ static inline enum activation_status activation_softmax(const double *scores, do
   }
   double sum = activation_internal_write_exponentials(largest, scores, probabilities_out, count);
   activation_internal_divide_by_sum(sum, probabilities_out, count);
-  return ACTIVATION_OK;
-}
-
-/**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param float x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool activation_internal_is_finitef(float x) {
-  return x - x == 0;
-}
-
-/**
- * Write the exponential of each score, less the largest one; a step of activation_softmaxf().
- *
- * Without that difference, expf() overflows for a large score. With it, no exponential is
- * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
- *
- * @param float largest
- *   The largest score.
- * @param const float *scores
- *   The scores.
- * @param float *exponentials_out
- *   Receives the exponentials.
- * @param size_t count
- *   How many there are.
- *
- * @return double
- *   The sum of the exponentials. A float would lose too much of it for a million scores.
- */
-static inline double activation_internal_write_exponentialsf(float largest, const float *scores, float *exponentials_out, size_t count) {
-  double sum = 0.0;
-  for (size_t i = 0; i < count; i++) {
-    exponentials_out[i] = expf(scores[i] - largest);
-    sum += (double)exponentials_out[i];
-  }
-  return sum;
-}
-
-/**
- * Divide each value by their sum, so that they add up to 1; a step of activation_softmaxf().
- *
- * @param double sum
- *   Their sum.
- * @param float *values
- *   The values, which are written over.
- * @param size_t count
- *   How many there are.
- */
-static inline void activation_internal_divide_by_sumf(double sum, float *values, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    double share = (double)values[i] / sum;
-    values[i] = (float)share;
-  }
-}
-
-/**
- * Turn scores into probabilities.
- *
- * A score may be -infinity: its probability is 0. The probabilities may take the place of the
- * scores.
- *
- * @param const float *scores
- *   The scores.
- * @param float *probabilities_out
- *   Receives the probabilities.
- * @param size_t count
- *   How many scores there are, at least 1.
- *
- * @return enum activation_status
- *   ACTIVATION_OK.
- *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score, or the two arrays share only
- *   a part of their values.
- *   ACTIVATION_NOT_FINITE when the scores have no answer: one is NaN or +infinity, or all are
- *   -infinity.
- *   A refused call writes nothing.
- */
-static inline enum activation_status activation_softmaxf(const float *scores, float *probabilities_out, size_t count) {
-  if (scores == NULL || probabilities_out == NULL || count == 0) {
-    return ACTIVATION_BAD_ARGUMENT;
-  }
-  if (num_are_shiftedf(scores, probabilities_out, count)) {
-    return ACTIVATION_BAD_ARGUMENT;
-  }
-  float largest = num_largestf(scores, count);
-  if (!activation_internal_is_finitef(largest)) {
-    return ACTIVATION_NOT_FINITE;
-  }
-  double sum = activation_internal_write_exponentialsf(largest, scores, probabilities_out, count);
-  activation_internal_divide_by_sumf(sum, probabilities_out, count);
-  return ACTIVATION_OK;
-}
-
-/**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param long double x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool activation_internal_is_finitel(long double x) {
-  return x - x == 0;
-}
-
-/**
- * Write the exponential of each score, less the largest one; a step of activation_softmaxl().
- *
- * Without that difference, expl() overflows for a large score. With it, no exponential is
- * above 1, and the probabilities stay the same: Deep Learning, equation 6.33.
- *
- * @param long double largest
- *   The largest score.
- * @param const long double *scores
- *   The scores.
- * @param long double *exponentials_out
- *   Receives the exponentials.
- * @param size_t count
- *   How many there are.
- *
- * @return long double
- *   The sum of the exponentials.
- */
-static inline long double activation_internal_write_exponentialsl(long double largest, const long double *scores, long double *exponentials_out, size_t count) {
-  long double sum = 0.0L;
-  for (size_t i = 0; i < count; i++) {
-    exponentials_out[i] = expl(scores[i] - largest);
-    sum += exponentials_out[i];
-  }
-  return sum;
-}
-
-/**
- * Divide each value by their sum, so that they add up to 1; a step of activation_softmaxl().
- *
- * @param long double sum
- *   Their sum.
- * @param long double *values
- *   The values, which are written over.
- * @param size_t count
- *   How many there are.
- */
-static inline void activation_internal_divide_by_suml(long double sum, long double *values, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    values[i] /= sum;
-  }
-}
-
-/**
- * Turn scores into probabilities.
- *
- * A score may be -infinity: its probability is 0. The probabilities may take the place of the
- * scores.
- *
- * @param const long double *scores
- *   The scores.
- * @param long double *probabilities_out
- *   Receives the probabilities.
- * @param size_t count
- *   How many scores there are, at least 1.
- *
- * @return enum activation_status
- *   ACTIVATION_OK.
- *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score, or the two arrays share only
- *   a part of their values.
- *   ACTIVATION_NOT_FINITE when the scores have no answer: one is NaN or +infinity, or all are
- *   -infinity.
- *   A refused call writes nothing.
- */
-static inline enum activation_status activation_softmaxl(const long double *scores, long double *probabilities_out, size_t count) {
-  if (scores == NULL || probabilities_out == NULL || count == 0) {
-    return ACTIVATION_BAD_ARGUMENT;
-  }
-  if (num_are_shiftedl(scores, probabilities_out, count)) {
-    return ACTIVATION_BAD_ARGUMENT;
-  }
-  long double largest = num_largestl(scores, count);
-  if (!activation_internal_is_finitel(largest)) {
-    return ACTIVATION_NOT_FINITE;
-  }
-  long double sum = activation_internal_write_exponentialsl(largest, scores, probabilities_out, count);
-  activation_internal_divide_by_suml(sum, probabilities_out, count);
   return ACTIVATION_OK;
 }
 

@@ -30,6 +30,8 @@
 #include <stdlib.h>
 #include <test.h>
 #include "../include/activation.h"
+#include "../include/activation_float.h"
+#include "../include/activation_long_double.h"
 #include "softmax_unit_tests.h"
 
 /**
