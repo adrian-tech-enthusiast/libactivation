@@ -15,6 +15,9 @@ comparison with NULL. The same holds for `activation_softmaxf()` and `activation
 | an `int` as the count | a `size_t` |
 | `activation_sigmoidf()`, `activation_sigmoidl()` and each other function for `float` or `long double` | the same, with `#include <activation_float.h>` or `#include <activation_long_double.h>` |
 
+When the scores have no answer, softmax writes NaN into every probability. Version 3 left what was
+there before. A call with a wrong argument still writes nothing.
+
 The library is four headers now. Install all of them, and version 2 of
 [libnum](https://github.com/adrian-tech-enthusiast/libnum) first. Every result that is a number has the
 same bits as before.

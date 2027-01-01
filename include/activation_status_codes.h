@@ -38,8 +38,7 @@ enum activation_status {
   ACTIVATION_BAD_ARGUMENT = 1,
 
   /**
-   * The scores have no answer: one is NaN or +infinity, or all are -infinity. Nothing is
-   * written.
+   * The scores have no answer: one is NaN or +infinity, or all are -infinity. Every result is NaN.
    */
   ACTIVATION_NOT_FINITE = 2,
 };

@@ -259,6 +259,20 @@ static inline void activation_internal_divide_by_sumf(double sum, float *values,
 }
 
 /**
+ * Write NaN in the place of each probability; a step of activation_softmaxf().
+ *
+ * @param float *probabilities_out
+ *   Receives the NaN.
+ * @param size_t count
+ *   How many there are.
+ */
+static inline void activation_internal_write_nanf(float *probabilities_out, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    probabilities_out[i] = NAN;
+  }
+}
+
+/**
  * Turn scores into probabilities.
  *
  * A score may be -infinity: its probability is 0. The probabilities may take the place of the
@@ -274,10 +288,9 @@ static inline void activation_internal_divide_by_sumf(double sum, float *values,
  * @return enum activation_status
  *   ACTIVATION_OK.
  *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score, or the two arrays share only
- *   a part of their values.
+ *   a part of their values. Nothing is written then.
  *   ACTIVATION_NOT_FINITE when the scores have no answer: one is NaN or +infinity, or all are
- *   -infinity.
- *   A refused call writes nothing.
+ *   -infinity. Every probability is NaN then, so no old one stays there.
  */
 static inline enum activation_status activation_softmaxf(const float *scores, float *probabilities_out, size_t count) {
   if (scores == NULL || probabilities_out == NULL || count == 0) {
@@ -288,6 +301,7 @@ static inline enum activation_status activation_softmaxf(const float *scores, fl
   }
   float largest = num_largestf(scores, count);
   if (!activation_internal_is_finitef(largest)) {
+    activation_internal_write_nanf(probabilities_out, count);
     return ACTIVATION_NOT_FINITE;
   }
   double sum = activation_internal_write_exponentialsf(largest, scores, probabilities_out, count);

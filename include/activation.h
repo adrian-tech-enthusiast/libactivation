@@ -422,10 +422,9 @@ static inline void activation_internal_divide_by_sum(double sum, double *values,
  * @return enum activation_status
  *   ACTIVATION_OK.
  *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score, or the two arrays share only
- *   a part of their values.
+ *   a part of their values. Nothing is written then.
  *   ACTIVATION_NOT_FINITE when the scores have no answer: one is NaN or +infinity, or all are
- *   -infinity.
- *   A refused call writes nothing.
+ *   -infinity. Every probability is NaN then, so no old one stays there.
  */
 static inline enum activation_status activation_softmax(const double *scores, double *probabilities_out, size_t count) {
   if (scores == NULL || probabilities_out == NULL || count == 0) {
@@ -436,6 +435,7 @@ static inline enum activation_status activation_softmax(const double *scores, do
   }
   double largest = num_largest(scores, count);
   if (!activation_internal_is_finite(largest)) {
+    num_fill((double)NAN, probabilities_out, count);
     return ACTIVATION_NOT_FINITE;
   }
   double sum = activation_internal_write_exponentials(largest, scores, probabilities_out, count);
