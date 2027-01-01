@@ -373,6 +373,63 @@ static int check_known_outputs(void) {
 }
 
 /**
+ * Tell whether a long double has more digits than a double here. The compiler alone doesn't know
+ * it: Valgrind calculates a long double with the digits of a double.
+ *
+ * @return bool
+ *   true when it has.
+ */
+static bool has_long_digits(void) {
+  long double one = strtold("1", NULL); // So that the program calculates, and not the compiler.
+  return one + 0x1p-60L != one;
+}
+
+/**
+ * Give the derivatives for long double where a double loses them: the output 1 - 2^-60 is 1 for a
+ * double, and the square of 2^-30 is too small for it beside 1. All results are exact.
+ *
+ * @return int
+ *   The number of failures. 0 where a long double has the digits of a double.
+ */
+static int check_long_outputs(void) {
+  if (!has_long_digits()) {
+    return 0;
+  }
+  long double of_sigmoid = activation_sigmoid_derivative_from_outputl(1 - 0x1p-60L);
+  long double of_tanh = activation_tanh_derivative_from_outputl(1 - 0x1p-60L);
+  bool is_right = (of_sigmoid == 0x1p-60L - 0x1p-120L && of_tanh == 0x1p-59L);
+  int failure_count = unit_test_report("the derivatives out of an output, for long double", is_right, "an output right below 1");
+  of_sigmoid = activation_sigmoid_derivative_from_outputl(0x1p-30L);
+  of_tanh = activation_tanh_derivative_from_outputl(0x1p-30L);
+  is_right = (of_sigmoid == 0x1p-30L - 0x1p-60L && of_tanh == 1 - 0x1p-60L);
+  return failure_count + unit_test_report("the derivatives out of an output, for long double", is_right, "a small output");
+}
+
+/**
+ * Move the input of a function for long double by a step that a double can't hold. The result has
+ * to move with it, as much as the slope says. It stays when something on the way is a double.
+ *
+ * @param const char *name
+ *   The name of the function, for the line of the check.
+ * @param long_double_function function
+ *   The function.
+ *
+ * @return int
+ *   The number of failures. 0 where a long double has the digits of a double.
+ */
+static int check_small_step(const char *name, long_double_function function) {
+  if (!has_long_digits()) {
+    return 0;
+  }
+  long double here = function(0.75L);
+  long double small_step = function(0.75L + 0x1p-55L) - here;
+  long double large_step = function(0.75L + 0x1p-20L) - here;
+  long double difference = (small_step * 0x1p+55L) - (large_step * 0x1p+20L);
+  long double distance = fabsl(difference);
+  return unit_test_report("a step that a double can't hold, for long double", distance <= 0.02L, name);
+}
+
+/**
  * Compare the derivatives out of the output with those out of the input, at every input.
  *
  * @return int
@@ -396,11 +453,18 @@ static int check_outputs(void) {
 /** {@inheritdoc} */
 int run_derivative_unit_tests(void) {
   int failure_count = check_known_outputs();
+  failure_count += check_long_outputs();
+  failure_count += check_small_step("activation_identity", activation_identityl);
+  failure_count += check_small_step("activation_relu", activation_relul);
   failure_count += check_outputs();
   for (size_t i = 0; i < sizeof(derived_functions) / sizeof(derived_functions[0]); i++) {
     for (size_t j = 0; j < sizeof(slope_precisions) / sizeof(slope_precisions[0]); j++) {
       failure_count += check_slopes(&derived_functions[i], &slope_precisions[j]);
     }
+    char name[NAME_SIZE];
+    failure_count += check_small_step(derived_functions[i].name, derived_functions[i].valuel);
+    (void)snprintf(name, sizeof(name), "the derivative of %s", derived_functions[i].name); // The names are short enough.
+    failure_count += check_small_step(name, derived_functions[i].derivativel);
   }
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
