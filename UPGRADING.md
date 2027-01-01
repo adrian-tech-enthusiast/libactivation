@@ -13,8 +13,9 @@ comparison with NULL. The same holds for `activation_softmaxf()` and `activation
 |---|---|
 | `activation_softmax(scores, output, count) != NULL` | `activation_softmax(scores, probabilities, count) == ACTIVATION_OK` |
 | an `int` as the count | a `size_t` |
+| `activation_sigmoidf()`, `activation_sigmoidl()` and each other function for `float` or `long double` | the same, with `#include <activation_float.h>` or `#include <activation_long_double.h>` |
 
-The library is two headers now. Install all of them, and version 2 of
+The library is four headers now. Install all of them, and version 2 of
 [libnum](https://github.com/adrian-tech-enthusiast/libnum) first. Every result that is a number has the
 same bits as before.
 

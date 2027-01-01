@@ -13,7 +13,7 @@ place each function's code where it is called.
 
 - **Three precisions:** each function comes for `double`, for `float` with the suffix `f`, and for
   `long double` with the suffix `l`: `activation_sigmoid()`, `activation_sigmoidf()` and
-  `activation_sigmoidl()`.
+  `activation_sigmoidl()`. Each precision has a header of its own.
 - **Derivatives for training:** sigmoid, tanh and GELU have theirs, such as
   `activation_sigmoid_derivative()`. `activation_gelu_with_derivative()` gives the GELU and its
   derivative together, in about 40 % less time. ReLU and softmax need no function: the derivative of
@@ -60,14 +60,14 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 ## Installation
 
-The library is two headers: each function is `static inline`, so there is no library file. The
+The library is four headers: each function is `static inline`, so there is no library file. The
 newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). These commands
 install version 3.1.0:
 
 ```bash
 VERSION=v3.1.0
-for header in activation activation_status_codes; do
+for header in activation activation_float activation_long_double activation_status_codes; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
 ```
@@ -144,9 +144,17 @@ gcc -o my_program my_program.c -lm
 
 ## API
 
-Each function is described in [`include/activation.h`](include/activation.h), and what softmax can
-answer in [`include/activation_status_codes.h`](include/activation_status_codes.h). The ones for
-`double`:
+A program includes `activation.h`, and the two others only when it calculates with these types. Each
+header describes its functions:
+
+| Header | What it has |
+|---|---|
+| [`activation.h`](include/activation.h) | the functions for `double`, with their definitions and sources |
+| [`activation_float.h`](include/activation_float.h) | the same for `float`, with the suffix `f` |
+| [`activation_long_double.h`](include/activation_long_double.h) | the same for `long double`, with the suffix `l` |
+| [`activation_status_codes.h`](include/activation_status_codes.h) | what softmax can answer; the three others include it |
+
+The ones for `double`:
 
 | Function | What it does |
 |---|---|
@@ -163,8 +171,7 @@ The functions whose names begin with `activation_internal_` can change in each v
 
 ## How it is built
 
-The functions stand in one header, and the statuses in another one. The first has six parts, in this
-order:
+Each of the three headers with functions has the same six parts, in this order:
 
 | Part | Its functions | What it needs from another part, or from libnum |
 |---|---|---|
@@ -183,8 +190,8 @@ This is the way of `activation_softmax()`:
    however large the scores are.
 4. It divides each exponential by their sum.
 
-Each function stands there three times, once for each precision. So a change in one of them belongs
-into the two others too.
+Each function stands in all three, once for each precision. So a change in one of them belongs into
+the two others too.
 
 ## Upgrading
 
