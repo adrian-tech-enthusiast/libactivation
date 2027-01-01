@@ -21,12 +21,14 @@
 #ifndef KNOWN_VALUE_UNIT_TESTS_H
 #define KNOWN_VALUE_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Compare each function with values that are known, in the three precisions.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_known_value_unit_tests(void);
+size_t run_known_value_unit_tests(void);
 
 #endif // KNOWN_VALUE_UNIT_TESTS_H

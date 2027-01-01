@@ -21,12 +21,14 @@
 #ifndef GELU_UNIT_TESTS_H
 #define GELU_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Compare them with the functions that give one of the two, in the three precisions.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_gelu_unit_tests(void);
+size_t run_gelu_unit_tests(void);
 
 #endif // GELU_UNIT_TESTS_H

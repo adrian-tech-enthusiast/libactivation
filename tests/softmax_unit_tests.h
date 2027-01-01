@@ -21,12 +21,14 @@
 #ifndef SOFTMAX_UNIT_TESTS_H
 #define SOFTMAX_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Call softmax with each kind of scores and arrays, in the three precisions.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_softmax_unit_tests(void);
+size_t run_softmax_unit_tests(void);
 
 #endif // SOFTMAX_UNIT_TESTS_H

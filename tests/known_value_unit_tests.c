@@ -26,8 +26,9 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_float.h>
+#include <test_long_double.h>
 #include "../include/activation.h"
 #include "../include/activation_float.h"
 #include "../include/activation_long_double.h"
@@ -315,27 +316,6 @@ static const struct known_function known_functions[] = {
 };
 
 /**
- * Give the largest difference that passes: a part of the expected value, however
- * small that is.
- *
- * @param const struct known_value *known
- *   The input and the result.
- * @param double epsilon
- *   The epsilon of the precision.
- *
- * @return long double
- *   The difference.
- */
-static long double allowed_difference(const struct known_value *known, double epsilon) {
-  // For an infinity and for NaN, the product below would be NaN.
-  if (known->epsilon_count == 0) {
-    return 0.0L;
-  }
-  double part = epsilon * known->epsilon_count;
-  return fabsl(known->expected) * (long double)part;
-}
-
-/**
  * Compare a function with one known value, in the three precisions.
  *
  * @param const struct known_function *function
@@ -343,24 +323,24 @@ static long double allowed_difference(const struct known_value *known, double ep
  * @param const struct known_value *known
  *   The input and the result.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_known_value(const struct known_function *function, const struct known_value *known) {
+static size_t check_known_value(const struct known_function *function, const struct known_value *known) {
   double double_result = function->for_double((double)known->x);
   float float_result = function->for_float((float)known->x);
   long double long_double_result = function->for_long_double(known->x);
-  long double double_difference = allowed_difference(known, DBL_EPSILON);
-  long double float_difference = allowed_difference(known, (double)FLT_EPSILON);
   double long_epsilon = unit_test_long_double_epsilon();
-  long double long_double_difference = allowed_difference(known, long_epsilon);
+  struct unit_test_tolerance for_double = unit_test_within_part(known->epsilon_count * DBL_EPSILON);
+  struct unit_test_tolerance for_float = unit_test_within_part(known->epsilon_count * (double)FLT_EPSILON);
+  struct unit_test_tolerance for_long_double = unit_test_within_part(known->epsilon_count * long_epsilon);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s(%Lg) for a double", function->name, known->x); // The room is enough for each name.
-  int failure_count = unit_test_value(name, double_result, (double)known->expected, (double)double_difference);
+  size_t failure_count = unit_test_close_value(name, for_double, double_result, (double)known->expected);
   (void)snprintf(name, sizeof(name), "%s(%Lg) for a float", function->name, known->x); // The same.
-  failure_count += unit_test_valuef(name, float_result, (float)known->expected, (float)float_difference);
+  failure_count += unit_test_close_valuef(name, for_float, float_result, (float)known->expected);
   (void)snprintf(name, sizeof(name), "%s(%Lg) for a long double", function->name, known->x); // The same.
-  failure_count += unit_test_valuel(name, long_double_result, known->expected, long_double_difference);
+  failure_count += unit_test_close_valuel(name, for_long_double, long_double_result, known->expected);
   return failure_count;
 }
 
@@ -424,43 +404,43 @@ static const struct sigmoid_ends* find_sigmoid_ends(void) {
  *
  * The result is above 0 as long as the smallest double isn't too large for it.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_sigmoid_ends(void) {
+static size_t check_sigmoid_ends(void) {
   double below_one = activation_sigmoid(36.0);
   double one = activation_sigmoid(37.0);
   double above_zero = activation_sigmoid(-745.0);
   double zero = activation_sigmoid(-746.0);
-  int failure_count = unit_test_report("activation_sigmoid()", below_one < 1 && one == 1, "is below 1 for 36, and 1 for 37");
-  return failure_count + unit_test_report("activation_sigmoid()", above_zero > 0 && zero == 0, "is above 0 for -745, and 0 for -746");
+  size_t failure_count = unit_test_report("activation_sigmoid()", "is below 1 for 36, and 1 for 37", below_one < 1 && one == 1);
+  return failure_count + unit_test_report("activation_sigmoid()", "is above 0 for -745, and 0 for -746", above_zero > 0 && zero == 0);
 }
 
 /**
  * Check the same for a float.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_sigmoidf_ends(void) {
+static size_t check_sigmoidf_ends(void) {
   float below_one = activation_sigmoidf(16.0F);
   float one = activation_sigmoidf(17.0F);
   float above_zero = activation_sigmoidf(-103.0F);
   float zero = activation_sigmoidf(-104.0F);
-  int failure_count = unit_test_report("activation_sigmoidf()", below_one < 1 && one == 1, "is below 1 for 16, and 1 for 17");
-  return failure_count + unit_test_report("activation_sigmoidf()", above_zero > 0 && zero == 0, "is above 0 for -103, and 0 for -104");
+  size_t failure_count = unit_test_report("activation_sigmoidf()", "is below 1 for 16, and 1 for 17", below_one < 1 && one == 1);
+  return failure_count + unit_test_report("activation_sigmoidf()", "is above 0 for -103, and 0 for -104", above_zero > 0 && zero == 0);
 }
 
 /**
  * Check the same for a long double.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_sigmoidl_ends(void) {
+static size_t check_sigmoidl_ends(void) {
   const struct sigmoid_ends *ends = find_sigmoid_ends();
   if (ends == NULL) {
-    return unit_test_report("activation_sigmoidl()", false, "has a long double whose bits this test knows");
+    return unit_test_report("activation_sigmoidl()", "has a long double whose bits this test knows", false);
   }
   long double below_one = activation_sigmoidl(ends->last_below_one);
   long double one = activation_sigmoidl(ends->last_below_one + 1);
@@ -468,91 +448,93 @@ static int check_sigmoidl_ends(void) {
   long double zero = activation_sigmoidl(ends->last_above_zero - 1);
   char what[NAME_SIZE];
   (void)snprintf(what, sizeof(what), "is below 1 for %d, and 1 for the next number", ends->last_below_one); // The room is enough for each number.
-  int failure_count = unit_test_report("activation_sigmoidl()", below_one < 1 && one == 1, what);
+  size_t failure_count = unit_test_report("activation_sigmoidl()", what, below_one < 1 && one == 1);
   (void)snprintf(what, sizeof(what), "is above 0 for %d, and 0 for the number before", ends->last_above_zero); // The same.
-  return failure_count + unit_test_report("activation_sigmoidl()", above_zero > 0 && zero == 0, what);
+  return failure_count + unit_test_report("activation_sigmoidl()", what, above_zero > 0 && zero == 0);
 }
 
 /**
  * Check the sigmoid so far below 0 that its results have only a few digits left. The known values
  * can't show it: a part of such a result is less than the distance to the next number.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_small_sigmoid(void) {
+static size_t check_small_sigmoid(void) {
+  struct unit_test_tolerance tolerance_1 = unit_test_within(0x1p-1073);
+  struct unit_test_tolerance tolerance_2 = unit_test_within(0x1p-148F);
   double value = activation_sigmoid(-720.0);
   float valuef = activation_sigmoidf(-100.0F);
 
   // The distance between two numbers there is 0x1p-1074, and 0x1p-149 for a float.
-  int failure_count = unit_test_value("activation_sigmoid(-720)", value, 2.032230802424293e-313, 0x1p-1073);
-  return failure_count + unit_test_valuef("activation_sigmoidf(-100)", valuef, 3.720075976020836e-44F, 0x1p-148F);
+  size_t failure_count = unit_test_close_value("activation_sigmoid(-720)", tolerance_1, value, 2.032230802424293e-313);
+  return failure_count + unit_test_close_valuef("activation_sigmoidf(-100)", tolerance_2, valuef, 3.720075976020836e-44F);
 }
 
 /**
  * Check that the sigmoid never calculates a number that is too large for its type: a program can
  * ask its machine to stop there.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_sigmoid_overflow(void) {
+static size_t check_sigmoid_overflow(void) {
   bool is_cleared = (feclearexcept(FE_OVERFLOW) == 0);
   double value = activation_sigmoid(-1000.0);
   float valuef = activation_sigmoidf(-1000.0F);
   long double valuel = activation_sigmoidl(-20000.0L);
   bool has_overflow = (fetestexcept(FE_OVERFLOW) != 0);
   bool are_zero = (value == 0 && valuef == 0 && valuel == 0);
-  int failure_count = unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", are_zero, "give 0 when the result is too small");
-  return failure_count + unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", is_cleared && !has_overflow, "calculate no number that is too large");
+  size_t failure_count = unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", "give 0 when the result is too small", are_zero);
+  return failure_count + unit_test_report("activation_sigmoid(), activation_sigmoidf() and activation_sigmoidl()", "calculate no number that is too large", is_cleared && !has_overflow);
 }
 
 /**
  * Check the sign of GELU far below 0: unit_test_value() takes 0 and -0 for the same number.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_gelu_zero(void) {
+static size_t check_gelu_zero(void) {
   double value = activation_gelu(-400.0);
   float valuef = activation_geluf(-400.0F);
   long double valuel = activation_gelul(-400.0L);
   bool has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
-  return unit_test_report("activation_gelu(), activation_geluf() and activation_gelul()", !has_sign, "give 0 far below 0, and not -0");
+  return unit_test_report("activation_gelu(), activation_geluf() and activation_gelul()", "give 0 far below 0, and not -0", !has_sign);
 }
 
 /**
  * Check that ReLU gives 0 for -0, and not -0.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_relu_zero(void) {
+static size_t check_relu_zero(void) {
   double value = activation_relu(-0.0);
   float valuef = activation_reluf(-0.0F);
   long double valuel = activation_relul(-0.0L);
   bool is_zero = (value == 0 && valuef == 0 && valuel == 0);
   bool has_sign = signbit(value) || signbit(valuef) || signbit(valuel);
-  return unit_test_report("activation_relu(), activation_reluf() and activation_relul()", is_zero && !has_sign, "give 0 for -0, and not -0");
+  return unit_test_report("activation_relu(), activation_reluf() and activation_relul()", "give 0 for -0, and not -0", is_zero && !has_sign);
 }
 
 /**
  * Check that tanh keeps the sign of a zero.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_tanh_zero(void) {
+static size_t check_tanh_zero(void) {
   double value = activation_tanh(-0.0);
   float valuef = activation_tanhf(-0.0F);
   long double valuel = activation_tanhl(-0.0L);
   bool has_sign = signbit(value) && signbit(valuef) && signbit(valuel);
-  return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", has_sign, "give -0 for -0");
+  return unit_test_report("activation_tanh(), activation_tanhf() and activation_tanhl()", "give -0 for -0", has_sign);
 }
 
 /** {@inheritdoc} */
-int run_known_value_unit_tests(void) {
-  int failure_count = check_sigmoid_ends();
+size_t run_known_value_unit_tests(void) {
+  size_t failure_count = check_sigmoid_ends();
   failure_count += check_sigmoidf_ends();
   failure_count += check_sigmoidl_ends();
   failure_count += check_small_sigmoid();
@@ -565,5 +547,5 @@ int run_known_value_unit_tests(void) {
       failure_count += check_known_value(&known_functions[i], &known_functions[i].values[j]);
     }
   }
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

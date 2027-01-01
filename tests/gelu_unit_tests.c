@@ -24,8 +24,8 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_long_double.h>
 #include "../include/activation.h"
 #include "../include/activation_float.h"
 #include "../include/activation_long_double.h"
@@ -183,27 +183,27 @@ static const long double inputs[] = {0.3L, -2.7L, 1.5L};
  * @param gelu_function run
  *   What calls the functions.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_same_results(const char *name, gelu_function run) {
+static size_t check_same_results(const char *name, gelu_function run) {
   size_t same_count = 0;
   for (size_t i = 0; i < sizeof(inputs) / sizeof(inputs[0]); i++) {
     same_count += has_same_results(run, inputs[i]) ? 1 : 0;
   }
   bool is_same = (same_count == sizeof(inputs) / sizeof(inputs[0]));
-  int failure_count = unit_test_report(name, is_same, "gives the value and the derivative of the two other functions");
+  size_t failure_count = unit_test_report(name, "gives the value and the derivative of the two other functions", is_same);
   bool is_same_at_ends = has_same_results(run, INFINITY) && has_same_results(run, -INFINITY);
-  failure_count += unit_test_report(name, is_same_at_ends, "gives the same as they do for the infinities");
+  failure_count += unit_test_report(name, "gives the same as they do for the infinities", is_same_at_ends);
   bool is_same_for_nan = has_same_results(run, NAN);
-  failure_count += unit_test_report(name, is_same_for_nan, "gives the same as they do for NaN");
+  failure_count += unit_test_report(name, "gives the same as they do for NaN", is_same_for_nan);
   return failure_count;
 }
 
 /** {@inheritdoc} */
-int run_gelu_unit_tests(void) {
-  int failure_count = check_same_results("activation_gelu_with_derivative()", run_gelu);
+size_t run_gelu_unit_tests(void) {
+  size_t failure_count = check_same_results("activation_gelu_with_derivative()", run_gelu);
   failure_count += check_same_results("activation_gelu_with_derivativef()", run_geluf);
   failure_count += check_same_results("activation_gelu_with_derivativel()", run_gelul);
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

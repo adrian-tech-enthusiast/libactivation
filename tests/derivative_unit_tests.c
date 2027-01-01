@@ -327,10 +327,10 @@ static double add_up_values(void *context) {
  * @param const struct slope_precision *precision
  *   The precision.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_slopes(const struct derived_function *function, const struct slope_precision *precision) {
+static size_t check_slopes(const struct derived_function *function, const struct slope_precision *precision) {
   struct input_case test = {.function = function, .precision = precision};
   double derivatives[INPUT_COUNT];
   for (int i = 0; i < INPUT_COUNT; i++) {
@@ -344,7 +344,8 @@ static int check_slopes(const struct derived_function *function, const struct sl
   const char *sentence = gradient_check_status_text(status);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s%s()", function->name, precision->suffix); // The room is enough for each name.
-  return unit_test_report(name, status == GRADIENT_CHECK_OK && result.value_count == INPUT_COUNT, sentence);
+  size_t failure_count = unit_test_text(name, sentence, "The gradient is right.");
+  return failure_count + unit_test_report(name, "each input is compared", result.value_count == INPUT_COUNT);
 }
 
 /**
@@ -397,25 +398,25 @@ static const struct output_case output_cases[] = {
 /**
  * Give the derivatives out of known outputs, in the three precisions.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_known_outputs(void) {
-  int failure_count = 0;
+static size_t check_known_outputs(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(output_cases) / sizeof(output_cases[0]); i++) {
     const struct output_case *test = &output_cases[i];
     double of_sigmoid = activation_sigmoid_derivative_from_output(test->output);
     double of_tanh = activation_tanh_derivative_from_output(test->output);
     bool is_right = unit_test_is_same_number(of_sigmoid, test->of_sigmoid) && unit_test_is_same_number(of_tanh, test->of_tanh);
-    failure_count += unit_test_report("the derivatives out of an output, for double", is_right, test->name);
+    failure_count += unit_test_report("the derivatives out of an output, for double", test->name, is_right);
     float of_sigmoidf = activation_sigmoid_derivative_from_outputf((float)test->output);
     float of_tanhf = activation_tanh_derivative_from_outputf((float)test->output);
     bool is_rightf = unit_test_is_same_number((double)of_sigmoidf, test->of_sigmoid) && unit_test_is_same_number((double)of_tanhf, test->of_tanh);
-    failure_count += unit_test_report("the derivatives out of an output, for float", is_rightf, test->name);
+    failure_count += unit_test_report("the derivatives out of an output, for float", test->name, is_rightf);
     long double of_sigmoidl = activation_sigmoid_derivative_from_outputl((long double)test->output);
     long double of_tanhl = activation_tanh_derivative_from_outputl((long double)test->output);
     bool is_rightl = unit_test_is_same_number((double)of_sigmoidl, test->of_sigmoid) && unit_test_is_same_number((double)of_tanhl, test->of_tanh);
-    failure_count += unit_test_report("the derivatives out of an output, for long double", is_rightl, test->name);
+    failure_count += unit_test_report("the derivatives out of an output, for long double", test->name, is_rightl);
   }
   return failure_count;
 }
@@ -436,21 +437,21 @@ static bool has_long_digits(void) {
  * Give the derivatives for long double where a double loses them: the output 1 - 2^-60 is 1 for a
  * double, and the square of 2^-30 is too small for it beside 1. All results are exact.
  *
- * @return int
+ * @return size_t
  *   The number of failures. 0 where a long double has the digits of a double.
  */
-static int check_long_outputs(void) {
+static size_t check_long_outputs(void) {
   if (!has_long_digits()) {
     return 0;
   }
   long double of_sigmoid = activation_sigmoid_derivative_from_outputl(1 - 0x1p-60L);
   long double of_tanh = activation_tanh_derivative_from_outputl(1 - 0x1p-60L);
   bool is_right = (of_sigmoid == 0x1p-60L - 0x1p-120L && of_tanh == 0x1p-59L);
-  int failure_count = unit_test_report("the derivatives out of an output, for long double", is_right, "an output right below 1");
+  size_t failure_count = unit_test_report("the derivatives out of an output, for long double", "an output right below 1", is_right);
   of_sigmoid = activation_sigmoid_derivative_from_outputl(0x1p-30L);
   of_tanh = activation_tanh_derivative_from_outputl(0x1p-30L);
   is_right = (of_sigmoid == 0x1p-30L - 0x1p-60L && of_tanh == 1 - 0x1p-60L);
-  return failure_count + unit_test_report("the derivatives out of an output, for long double", is_right, "a small output");
+  return failure_count + unit_test_report("the derivatives out of an output, for long double", "a small output", is_right);
 }
 
 /**
@@ -462,10 +463,10 @@ static int check_long_outputs(void) {
  * @param long_double_function function
  *   The function.
  *
- * @return int
+ * @return size_t
  *   The number of failures. 0 where a long double has the digits of a double.
  */
-static int check_small_step(const char *name, long_double_function function) {
+static size_t check_small_step(const char *name, long_double_function function) {
   if (!has_long_digits()) {
     return 0;
   }
@@ -474,16 +475,17 @@ static int check_small_step(const char *name, long_double_function function) {
   long double large_step = function(0.75L + 0x1p-20L) - here;
   long double difference = (small_step * 0x1p+55L) - (large_step * 0x1p+20L);
   long double distance = fabsl(difference);
-  return unit_test_report("a step that a double can't hold, for long double", distance <= 0.02L, name);
+  return unit_test_report("a step that a double can't hold, for long double", name, distance <= 0.02L);
 }
 
 /**
  * Compare the derivatives out of the output with those out of the input, at every input.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_outputs(void) {
+static size_t check_outputs(void) {
+  struct unit_test_tolerance tolerance = unit_test_within(1e-15);
   double from_input[2 * INPUT_COUNT];
   double from_output[2 * INPUT_COUNT];
   for (int i = 0; i < INPUT_COUNT; i++) {
@@ -495,12 +497,12 @@ static int check_outputs(void) {
     from_input[2 * i + 1] = activation_tanh_derivative(x);
     from_output[2 * i + 1] = activation_tanh_derivative_from_output(hyperbolic_tangent);
   }
-  return unit_test_array("the derivatives out of the outputs of the inputs", from_output, from_input, 2 * INPUT_COUNT, 1e-15);
+  return unit_test_close_array("the derivatives out of the outputs of the inputs", tolerance, from_output, from_input, 2 * INPUT_COUNT);
 }
 
 /** {@inheritdoc} */
-int run_derivative_unit_tests(void) {
-  int failure_count = check_known_outputs();
+size_t run_derivative_unit_tests(void) {
+  size_t failure_count = check_known_outputs();
   failure_count += check_long_outputs();
   failure_count += check_small_step("activation_identity", activation_identityl);
   failure_count += check_small_step("activation_relu", activation_relul);
@@ -514,5 +516,5 @@ int run_derivative_unit_tests(void) {
     (void)snprintf(name, sizeof(name), "the derivative of %s", derived_functions[i].name); // The names are short enough.
     failure_count += check_small_step(name, derived_functions[i].derivativel);
   }
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }
