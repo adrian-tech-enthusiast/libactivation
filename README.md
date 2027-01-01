@@ -19,6 +19,8 @@ place each function's code where it is called.
   derivative together, in about 40 % less time. ReLU and softmax need no function: the derivative of
   ReLU is 1 above 0 and 0 below it, and with the cross-entropy as the loss, the gradient of a score
   is its probability less its target.
+- **The derivative out of the output:** a network that has kept what the sigmoid or tanh gave needs
+  no input for the derivative: `activation_tanh_derivative_from_output()`.
 - **Softmax for large scores:** it stays finite when a score is too large for `exp()`.
 - **A reason for each refusal:** softmax answers with a status, and `activation_status_text()` has a
   sentence for it. When the scores have no answer, every probability is NaN, so no old one can
@@ -135,6 +137,34 @@ int main(void) {
 
 It prints `0.090031 0.244728 0.665241`.
 
+### Example 3: a derivative
+
+There are two ways to the derivative of the sigmoid and of tanh. Out of the input, it keeps its
+digits. Out of the output, it needs no `exp()`, but an output that is nearly 1 has lost digits:
+
+```c
+#include <stdio.h>
+#include <activation.h>
+
+int main(void) {
+  const double inputs[] = {0.5, 20.0};
+  for (int i = 0; i < 2; i++) {
+    double output = activation_tanh(inputs[i]);
+    double from_input = activation_tanh_derivative(inputs[i]);
+    double from_output = activation_tanh_derivative_from_output(output);
+    printf("tanh(%g): %g or %g\n", inputs[i], from_input, from_output);
+  }
+  return 0;
+}
+```
+
+It prints:
+
+```text
+tanh(0.5): 0.786448 or 0.786448
+tanh(20): 1.69934e-17 or 0
+```
+
 ### Compiling
 
 Save an example as `my_program.c`, and compile it:
@@ -161,6 +191,7 @@ The ones for `double`:
 |---|---|
 | `double activation_sigmoid(double x)`, `double activation_sigmoid_derivative(double x)` | sigmoid, 1 / (1 + e^-x) |
 | `double activation_tanh(double x)`, `double activation_tanh_derivative(double x)` | the hyperbolic tangent |
+| `double activation_sigmoid_derivative_from_output(double output)`, `double activation_tanh_derivative_from_output(double output)` | the derivatives out of what the function gave: `output * (1 - output)` and `1 - output * output` |
 | `double activation_gelu(double x)`, `double activation_gelu_derivative(double x)` | GELU, x times the normal distribution's probability below x |
 | `double activation_gelu_with_derivative(double x, double *derivative_out)` | GELU, and its derivative in `*derivative_out`; NULL leaves the derivative out |
 | `double activation_relu(double x)` | ReLU: x when it is positive, otherwise 0 |
@@ -178,8 +209,8 @@ Each of the three headers with functions has the same six parts, in this order:
 |---|---|---|
 | identity | `activation_identity()` | nothing |
 | ReLU | `activation_relu()` | nothing |
-| sigmoid | `activation_sigmoid()` and its derivative | nothing |
-| tanh | `activation_tanh()` and its derivative | its derivative is 4 times the one of the sigmoid at 2x |
+| sigmoid | `activation_sigmoid()` and its two derivatives | nothing |
+| tanh | `activation_tanh()` and its two derivatives | the one out of the input is 4 times the one of the sigmoid at 2x |
 | GELU | `activation_gelu_with_derivative()` does the work, and the two others call it | `num_weigh()`, because the usual product of an infinity and 0 is NaN |
 | softmax | `activation_softmax()` | `num_are_shifted()`, `num_largest()` and `num_fill()` |
 
