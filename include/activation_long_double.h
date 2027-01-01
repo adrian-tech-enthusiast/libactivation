@@ -25,7 +25,6 @@
 #define ACTIVATION_LONG_DOUBLE_H
 
 #include <math.h>
-#include <stdbool.h>
 #include <stddef.h>
 #include <num_long_double.h>
 #include "activation_status_codes.h"
@@ -228,21 +227,6 @@ static inline long double activation_gelu_derivativel(long double x) {
 }
 
 /**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param long double x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool activation_internal_is_finitel(long double x) {
-  return x - x == 0;
-}
-
-/**
  * Write the exponential of each score, less the largest one; a step of activation_softmaxl().
  *
  * Without that difference, expl() overflows for a large score. With it, no exponential is
@@ -286,20 +270,6 @@ static inline void activation_internal_divide_by_suml(long double sum, long doub
 }
 
 /**
- * Write NaN in the place of each probability; a step of activation_softmaxl().
- *
- * @param long double *probabilities_out
- *   Receives the NaN.
- * @param size_t count
- *   How many there are.
- */
-static inline void activation_internal_write_nanl(long double *probabilities_out, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    probabilities_out[i] = (long double)NAN;
-  }
-}
-
-/**
  * Turn scores into probabilities.
  *
  * A score may be -infinity: its probability is 0. The probabilities may take the place of the
@@ -327,8 +297,8 @@ static inline enum activation_status activation_softmaxl(const long double *scor
     return ACTIVATION_BAD_ARGUMENT;
   }
   long double largest = num_largestl(scores, count);
-  if (!activation_internal_is_finitel(largest)) {
-    activation_internal_write_nanl(probabilities_out, count);
+  if (!num_is_finitel(largest)) {
+    num_filll((long double)NAN, probabilities_out, count);
     return ACTIVATION_NOT_FINITE;
   }
   long double sum = activation_internal_write_exponentialsl(largest, scores, probabilities_out, count);

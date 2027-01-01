@@ -213,7 +213,7 @@ Each of the three headers with functions has the same six parts, in this order:
 | sigmoid | `activation_sigmoid()` and its two derivatives | nothing |
 | tanh | `activation_tanh()` and its two derivatives | the one out of the input is 4 times the one of the sigmoid at 2x |
 | GELU | `activation_gelu_with_derivative()` does the work, and the two others call it | `num_weigh()`, because the usual product of an infinity and 0 is NaN |
-| softmax | `activation_softmax()` | `num_are_shifted()`, `num_largest()` and `num_fill()` |
+| softmax | `activation_softmax()` | `num_are_shifted()`, `num_largest()`, `num_is_finite()` and `num_fill()` |
 
 This is the way of `activation_softmax()`:
 
