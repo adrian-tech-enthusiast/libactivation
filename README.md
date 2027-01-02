@@ -52,8 +52,8 @@ What is different:
 
 ## Requirements
 
-You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. This
-library comes first, because this one includes its headers:
+You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. These
+libraries come first, because this one includes headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
