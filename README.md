@@ -28,6 +28,7 @@ place each function's code where it is called.
 - **Nothing to link but the math library:** no library file, no global state, no allocation. Only
   the functions of the C library leave a trace: `exp()` and `erfc()` may set `errno` and the
   floating-point flags when a result is too small for its type.
+- **Several threads** can use it at the same time: no function keeps a state.
 
 ## Standards and papers
 

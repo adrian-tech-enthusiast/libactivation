@@ -33,8 +33,9 @@
  * activation_long_double.h. This header doesn't include them, because most programs calculate with
  * double alone.
  *
- * No function keeps a state. But exp() and erfc() of the C library may set errno and the
- * floating-point flags when a result is too small for its type.
+ * No function keeps a state, so several threads can use them at the same time. Only exp() and
+ * erfc() of the C library leave a trace: they may set errno and the floating-point flags of their
+ * thread when a result is too small for its type.
  *
  * @see https://www.deeplearningbook.org
  *   Goodfellow, I., Bengio, Y. and Courville, A. (2016). Deep Learning. MIT Press.
