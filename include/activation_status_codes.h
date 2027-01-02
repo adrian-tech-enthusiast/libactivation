@@ -32,8 +32,8 @@ enum activation_status {
   ACTIVATION_OK = 0,
 
   /**
-   * The call is wrong: a pointer is NULL, there is no value, or two arrays share only a part of
-   * their values. Nothing is written.
+   * The call is wrong: a pointer is NULL, a count is 0 or too large for any array, such as one that
+   * went below 0, or two arrays share only a part of their values. Nothing is written.
    */
   ACTIVATION_BAD_ARGUMENT = 1,
 
@@ -58,7 +58,7 @@ static inline const char* activation_status_text(enum activation_status status) 
     case ACTIVATION_OK:
       return "It worked.";
     case ACTIVATION_BAD_ARGUMENT:
-      return "The call is wrong: a pointer is NULL, there is no value, or two arrays share only a part of their values.";
+      return "The call is wrong: a pointer is NULL, a count is 0 or too large for any array, or two arrays share only a part of their values.";
     case ACTIVATION_NOT_FINITE:
       return "The scores have no answer: one is NaN or +infinity, or all are -infinity.";
     default:

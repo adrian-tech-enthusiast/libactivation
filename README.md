@@ -28,6 +28,7 @@ place each function's code where it is called.
 - **Nothing to link but the math library:** no library file, no global state, no allocation. Only
   the functions of the C library leave a trace: `exp()` and `erfc()` may set `errno` and the
   floating-point flags when a result is too small for its type.
+- **Several threads** can use it at the same time: no function keeps a state.
 
 ## Standards and papers
 
@@ -51,12 +52,13 @@ What is different:
 
 ## Requirements
 
-You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. This
-library comes first, because this one includes its headers:
+You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. These
+libraries come first, because this one includes headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.1) or later | finds the largest score, and multiplies by a density that may be 0, header only |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.3.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.3.0) or later | whether an array can have so many scores, and whether two arrays overlap, only its headers |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -66,10 +68,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is four headers: each function is `static inline`, so there is no library file. The
 newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libactivation/releases). These commands
-install version 4.0.1:
+install version 4.1.0:
 
 ```bash
-VERSION=v4.0.1
+VERSION=v4.1.0
 for header in activation activation_float activation_long_double activation_status_codes; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libactivation/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
@@ -114,7 +116,7 @@ the array of the scores. The answer says whether it worked:
 | Status | When | What stands in the output |
 |---|---|---|
 | `ACTIVATION_OK` | it worked | the probabilities |
-| `ACTIVATION_BAD_ARGUMENT` | an array is NULL, the count is 0, or the two arrays share only a part of their values | what was there before |
+| `ACTIVATION_BAD_ARGUMENT` | an array is NULL, the count is 0 or too large for any array, or the two arrays share only a part of their values | what was there before |
 | `ACTIVATION_NOT_FINITE` | a score is NaN or +infinity, or every score is -infinity | NaN for every probability |
 
 ```c
@@ -200,24 +202,42 @@ The ones for `double`:
 | `enum activation_status activation_softmax(const double *scores, double *probabilities_out, size_t count)` | softmax of `count` scores into `probabilities_out` |
 | `const char* activation_status_text(enum activation_status status)` | the sentence for a status |
 
+The names for the three types. Each function takes and gives numbers of its own type:
+
+| `double` | `float` | `long double` |
+|---|---|---|
+| `activation_identity()` | `activation_identityf()` | `activation_identityl()` |
+| `activation_relu()` | `activation_reluf()` | `activation_relul()` |
+| `activation_sigmoid()` | `activation_sigmoidf()` | `activation_sigmoidl()` |
+| `activation_sigmoid_derivative()` | `activation_sigmoid_derivativef()` | `activation_sigmoid_derivativel()` |
+| `activation_sigmoid_derivative_from_output()` | `activation_sigmoid_derivative_from_outputf()` | `activation_sigmoid_derivative_from_outputl()` |
+| `activation_tanh()` | `activation_tanhf()` | `activation_tanhl()` |
+| `activation_tanh_derivative()` | `activation_tanh_derivativef()` | `activation_tanh_derivativel()` |
+| `activation_tanh_derivative_from_output()` | `activation_tanh_derivative_from_outputf()` | `activation_tanh_derivative_from_outputl()` |
+| `activation_gelu()` | `activation_geluf()` | `activation_gelul()` |
+| `activation_gelu_derivative()` | `activation_gelu_derivativef()` | `activation_gelu_derivativel()` |
+| `activation_gelu_with_derivative()` | `activation_gelu_with_derivativef()` | `activation_gelu_with_derivativel()` |
+| `activation_softmax()` | `activation_softmaxf()` | `activation_softmaxl()` |
+
 The functions whose names begin with `activation_internal_` can change in each version.
 
 ## How it is built
 
 Each of the three headers with functions has the same six parts, in this order:
 
-| Part | Its functions | What it needs from another part, or from libnum |
+| Part | Its functions | What it needs from another part, from libnum or from liballocator |
 |---|---|---|
 | identity | `activation_identity()` | nothing |
 | ReLU | `activation_relu()` | nothing |
 | sigmoid | `activation_sigmoid()` and its two derivatives | nothing |
 | tanh | `activation_tanh()` and its two derivatives | the one out of the input is 4 times the one of the sigmoid at 2x |
 | GELU | `activation_gelu_with_derivative()` does the work, and the two others call it | `num_weigh()`, because the usual product of an infinity and 0 is NaN |
-| softmax | `activation_softmax()` | `num_are_shifted()`, `num_largest()`, `num_is_finite()` and `num_fill()` |
+| softmax | `activation_softmax()` | `num_largest()`, `num_is_finite()`, `num_fill()`, `allocator_is_possible()` and `allocator_are_overlapping()` |
 
 This is the way of `activation_softmax()`:
 
-1. It refuses a missing array, a count of 0, and two arrays that share only a part of their values.
+1. It refuses a missing array, a count of 0, a count that no array can have, and two arrays that
+   share only a part of their values.
 2. It finds the largest score. When that isn't a finite number, there is no answer either, and every
    probability becomes NaN.
 3. It writes the exponential of each score less the largest one. So no exponential is above 1,
