@@ -194,6 +194,13 @@ struct softmax_precision {
    * @var double epsilon.
    */
   double epsilon;
+
+  /**
+   * How many bytes a value has.
+   *
+   * @var size_t value_size.
+   */
+  size_t value_size;
 };
 
 /**
@@ -393,6 +400,30 @@ static size_t check_refusals(const struct softmax_precision *precision) {
 }
 
 /**
+ * Make calls with counts that no array can have. The last one is so large that its bytes go round
+ * to a few.
+ *
+ * @param const struct softmax_precision *precision
+ *   The precision.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_impossible_counts(const struct softmax_precision *precision) {
+  static const char *const names[] = {"a count that went below 0", "one score more than an array can have", "a count whose bytes go round to a few"};
+  const size_t counts[] = {(size_t)(3 - 4), ((size_t)PTRDIFF_MAX / precision->value_size) + 1, (SIZE_MAX / precision->value_size) + 2};
+  size_t failure_count = 0;
+  for (size_t i = 0; i < sizeof(counts) / sizeof(counts[0]); i++) {
+    const struct softmax_call call = {.name = names[i], .room = {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, .score_place = 0, .output_place = 3, .count = counts[i]};
+    long double room[ROOM_SIZE];
+    enum activation_status status = precision->run(&call, room);
+    bool is_untouched = has_values(room, call.room, 0.0);
+    failure_count += unit_test_report(precision->name, call.name, status == ACTIVATION_BAD_ARGUMENT && is_untouched);
+  }
+  return failure_count;
+}
+
+/**
  * Add up the probabilities of a long vector of floats.
  *
  * @return size_t
@@ -503,9 +534,9 @@ static size_t check_far_shift(void) {
 size_t run_softmax_unit_tests(void) {
   double long_epsilon = unit_test_long_double_epsilon();
   const struct softmax_precision precisions[] = {
-    {"activation_softmax()", run_softmax, DBL_EPSILON},
-    {"activation_softmaxf()", run_softmaxf, (double)FLT_EPSILON},
-    {"activation_softmaxl()", run_softmaxl, long_epsilon},
+    {"activation_softmax()", run_softmax, DBL_EPSILON, sizeof(double)},
+    {"activation_softmaxf()", run_softmaxf, (double)FLT_EPSILON, sizeof(float)},
+    {"activation_softmaxl()", run_softmaxl, long_epsilon, sizeof(long double)},
   };
   size_t failure_count = check_long_vector();
   failure_count += check_thousand_scores();
@@ -515,6 +546,7 @@ size_t run_softmax_unit_tests(void) {
   for (size_t i = 0; i < sizeof(precisions) / sizeof(precisions[0]); i++) {
     failure_count += check_results(&precisions[i]);
     failure_count += check_refusals(&precisions[i]);
+    failure_count += check_impossible_counts(&precisions[i]);
   }
   return failure_count;
 }
