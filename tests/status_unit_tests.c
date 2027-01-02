@@ -55,7 +55,7 @@ struct status_case {
  */
 static const struct status_case status_cases[] = {
   {"the sentence for ACTIVATION_OK", ACTIVATION_OK, "It worked."},
-  {"the sentence for ACTIVATION_BAD_ARGUMENT", ACTIVATION_BAD_ARGUMENT, "The call is wrong: a pointer is NULL, there is no value, or two arrays share only a part of their values."},
+  {"the sentence for ACTIVATION_BAD_ARGUMENT", ACTIVATION_BAD_ARGUMENT, "The call is wrong: a pointer is NULL, a count is 0 or too large for any array, or two arrays share only a part of their values."},
   {"the sentence for ACTIVATION_NOT_FINITE", ACTIVATION_NOT_FINITE, "The scores have no answer: one is NaN or +infinity, or all are -infinity."},
   {"the sentence for the number behind them", (enum activation_status)(ACTIVATION_NOT_FINITE + 1), "This number is no status of libactivation."},
   {"the sentence for the number before them", (enum activation_status)-1, "This number is no status of libactivation."},

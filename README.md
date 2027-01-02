@@ -52,12 +52,13 @@ What is different:
 
 ## Requirements
 
-You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. This
-library comes first, because this one includes its headers:
+You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. These
+libraries come first, because this one includes headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | finds the largest score, compares the places of two arrays, and multiplies by a density that may be 0, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.1) or later | finds the largest score, and multiplies by a density that may be 0, header only |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.3.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.3.0) or later | whether an array can have so many scores, and whether two arrays overlap, only its headers |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -115,7 +116,7 @@ the array of the scores. The answer says whether it worked:
 | Status | When | What stands in the output |
 |---|---|---|
 | `ACTIVATION_OK` | it worked | the probabilities |
-| `ACTIVATION_BAD_ARGUMENT` | an array is NULL, the count is 0, or the two arrays share only a part of their values | what was there before |
+| `ACTIVATION_BAD_ARGUMENT` | an array is NULL, the count is 0 or too large for any array, or the two arrays share only a part of their values | what was there before |
 | `ACTIVATION_NOT_FINITE` | a score is NaN or +infinity, or every score is -infinity | NaN for every probability |
 
 ```c
@@ -224,18 +225,19 @@ The functions whose names begin with `activation_internal_` can change in each v
 
 Each of the three headers with functions has the same six parts, in this order:
 
-| Part | Its functions | What it needs from another part, or from libnum |
+| Part | Its functions | What it needs from another part, from libnum or from liballocator |
 |---|---|---|
 | identity | `activation_identity()` | nothing |
 | ReLU | `activation_relu()` | nothing |
 | sigmoid | `activation_sigmoid()` and its two derivatives | nothing |
 | tanh | `activation_tanh()` and its two derivatives | the one out of the input is 4 times the one of the sigmoid at 2x |
 | GELU | `activation_gelu_with_derivative()` does the work, and the two others call it | `num_weigh()`, because the usual product of an infinity and 0 is NaN |
-| softmax | `activation_softmax()` | `num_are_shifted()`, `num_largest()`, `num_is_finite()` and `num_fill()` |
+| softmax | `activation_softmax()` | `num_largest()`, `num_is_finite()`, `num_fill()`, `allocator_is_possible()` and `allocator_are_overlapping()` |
 
 This is the way of `activation_softmax()`:
 
-1. It refuses a missing array, a count of 0, and two arrays that share only a part of their values.
+1. It refuses a missing array, a count of 0, a count that no array can have, and two arrays that
+   share only a part of their values.
 2. It finds the largest score. When that isn't a finite number, there is no answer either, and every
    probability becomes NaN.
 3. It writes the exponential of each score less the largest one. So no exponential is above 1,

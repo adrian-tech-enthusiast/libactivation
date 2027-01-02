@@ -25,7 +25,10 @@
 #define ACTIVATION_LONG_DOUBLE_H
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
+#include <allocator_overlap.h>
+#include <allocator_size.h>
 #include <num_long_double.h>
 #include "activation_status_codes.h"
 
@@ -296,6 +299,31 @@ static inline void activation_internal_divide_by_suml(long double sum, long doub
 }
 
 /**
+ * Tell whether softmax can take two arrays: both are there, they can have so many values, and they
+ * share all of them or none; a step of activation_softmaxl().
+ *
+ * @param const long double *scores
+ *   The scores.
+ * @param const long double *probabilities_out
+ *   The place for the probabilities.
+ * @param size_t count
+ *   How many of each there are.
+ *
+ * @return bool
+ *   true when it can; otherwise false.
+ */
+static inline bool activation_internal_can_takel(const long double *scores, const long double *probabilities_out, size_t count) {
+  if (scores == NULL || probabilities_out == NULL || count == 0) {
+    return false;
+  }
+  if (!allocator_is_possible(count, sizeof(*scores))) {
+    return false;
+  }
+  size_t size = count * sizeof(*scores);
+  return scores == probabilities_out || !allocator_are_overlapping(scores, size, probabilities_out, size);
+}
+
+/**
  * Turn scores into probabilities.
  *
  * A score may be -infinity: its probability is 0. The probabilities may take the place of the
@@ -310,16 +338,13 @@ static inline void activation_internal_divide_by_suml(long double sum, long doub
  *
  * @return enum activation_status
  *   ACTIVATION_OK.
- *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score, or the two arrays share only
- *   a part of their values. Nothing is written then.
+ *   ACTIVATION_BAD_ARGUMENT when a pointer is NULL, there is no score or more than an array can
+ *   have, or the two arrays share only a part of their values. Nothing is written then.
  *   ACTIVATION_NOT_FINITE when the scores have no answer: one is NaN or +infinity, or all are
  *   -infinity. Every probability is NaN then, so no old one stays there.
  */
 static inline enum activation_status activation_softmaxl(const long double *scores, long double *probabilities_out, size_t count) {
-  if (scores == NULL || probabilities_out == NULL || count == 0) {
-    return ACTIVATION_BAD_ARGUMENT;
-  }
-  if (num_are_shiftedl(scores, probabilities_out, count)) {
+  if (!activation_internal_can_takel(scores, probabilities_out, count)) {
     return ACTIVATION_BAD_ARGUMENT;
   }
   long double largest = num_largestl(scores, count);
