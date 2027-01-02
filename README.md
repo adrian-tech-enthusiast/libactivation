@@ -201,6 +201,23 @@ The ones for `double`:
 | `enum activation_status activation_softmax(const double *scores, double *probabilities_out, size_t count)` | softmax of `count` scores into `probabilities_out` |
 | `const char* activation_status_text(enum activation_status status)` | the sentence for a status |
 
+The names for the three types. Each function takes and gives numbers of its own type:
+
+| `double` | `float` | `long double` |
+|---|---|---|
+| `activation_identity()` | `activation_identityf()` | `activation_identityl()` |
+| `activation_relu()` | `activation_reluf()` | `activation_relul()` |
+| `activation_sigmoid()` | `activation_sigmoidf()` | `activation_sigmoidl()` |
+| `activation_sigmoid_derivative()` | `activation_sigmoid_derivativef()` | `activation_sigmoid_derivativel()` |
+| `activation_sigmoid_derivative_from_output()` | `activation_sigmoid_derivative_from_outputf()` | `activation_sigmoid_derivative_from_outputl()` |
+| `activation_tanh()` | `activation_tanhf()` | `activation_tanhl()` |
+| `activation_tanh_derivative()` | `activation_tanh_derivativef()` | `activation_tanh_derivativel()` |
+| `activation_tanh_derivative_from_output()` | `activation_tanh_derivative_from_outputf()` | `activation_tanh_derivative_from_outputl()` |
+| `activation_gelu()` | `activation_geluf()` | `activation_gelul()` |
+| `activation_gelu_derivative()` | `activation_gelu_derivativef()` | `activation_gelu_derivativel()` |
+| `activation_gelu_with_derivative()` | `activation_gelu_with_derivativef()` | `activation_gelu_with_derivativel()` |
+| `activation_softmax()` | `activation_softmaxf()` | `activation_softmaxl()` |
+
 The functions whose names begin with `activation_internal_` can change in each version.
 
 ## How it is built
